@@ -323,6 +323,111 @@
       "reason": "VDI 2230（1986 版）对 St37 取 260 MPa，是 235 的 1.1 倍；2015 版 S235 取 490，不许留印时最多七成即 343。取最严的",
       "tier": "文献值",
       "verified": false
+    },
+    "steady_tries": {
+      "value": 3,
+      "text": "底下夹不住的，最好的几种摆法加扶正架",
+      "reason": "再往后的差得更远",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "steady_seat_mm": {
+      "value": 30,
+      "text": "装扶正架的圆底至少多厚",
+      "reason": "M16 螺柱旋合 1 倍直径以上，还要留料",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "posts": {
+      "value": 4,
+      "text": "几根立柱",
+      "reason": "四面都顶得住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "band_mm": {
+      "value": 20,
+      "text": "扶正板多厚",
+      "reason": "放得下 M10 的抱紧螺钉",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "band_min_mm": {
+      "value": 16,
+      "text": "外圆至少露出多高才抱得住",
+      "reason": "板要沉得下柱顶螺钉的头",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "band_high": {
+      "value": 0.5,
+      "text": "扶的地方至少在零件高度的几成以上",
+      "reason": "低了不顶用",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cutter_gap_mm": {
+      "value": 3,
+      "text": "扶正板比顶面低多少",
+      "reason": "面铣刀让开",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "bore_land_mm": {
+      "value": 4,
+      "text": "立柱离外圆至少多宽",
+      "reason": "板的孔边要有料",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "post_far_mm": {
+      "value": 130,
+      "text": "立柱离外圆的圆心最多多远",
+      "reason": "再远板太大",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "sway_mm": {
+      "value": 0.05,
+      "text": "切削力下立柱顶最多弯多少",
+      "reason": "再多等于没扶",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "sway_over": {
+      "value": 3.931,
+      "text": "受力上限是切削力的几倍",
+      "reason": "夹得住的安全系数，同 scheme_load",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "steel_e_mpa": {
+      "value": 206000,
+      "text": "钢的弹性模量（MPa）",
+      "reason": "一般钢材",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "band_share": {
+      "value": 0.9,
+      "text": "扶的外圆至少几成有料",
+      "reason": "抱得匀",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "under_head_mm": {
+      "value": 6,
+      "text": "柱顶螺钉的头下面至少留多厚的板",
+      "reason": "压得住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "post_friction": {
+      "value": 0.1,
+      "text": "扶正板和柱顶之间的摩擦系数",
+      "reason": "钢对钢，可能沾油，往小取",
+      "tier": "问渠设计值",
+      "verified": false
     }
   },
   "fasteners": [
@@ -426,6 +531,23 @@
       "fine_pitch_mm": [
         1.5
       ]
+    }
+  ],
+  "posts": [
+    {
+      "d_mm": 25,
+      "foot_d_mm": 12,
+      "top_d_mm": 10
+    },
+    {
+      "d_mm": 32,
+      "foot_d_mm": 16,
+      "top_d_mm": 12
+    },
+    {
+      "d_mm": 40,
+      "foot_d_mm": 16,
+      "top_d_mm": 12
     }
   ]
 }

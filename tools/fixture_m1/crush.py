@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import functools
+import itertools
 import json
 import math
 import shutil
@@ -14,6 +16,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -52,21 +56,38 @@ def _solid(step: str):
     return solid, chords
 
 
-def collide(run: dict, step: str, shape=None) -> list[str]:
+def collide(run: dict, step: str, shape=None, first: bool = False) -> list[str]:
     """放好的一套，逐件和零件的真实实体求交（ADR-0260 S24）：找摆法时为了快用的是间隔的线，这里精确复核。
-    重叠超过 1 mm³ 的报出来；圆柱件（支承、定位柱、压脚、销）按圆柱算，别的按各自的盒子算"""
+    重叠超过 1 mm³ 的报出来；圆柱件（支承、定位柱、压脚、销）按圆柱算，别的按各自的盒子算。
+    first：只要知道碰不碰，碰到一件就停（挑摆法时用，ADR-0260 S42）"""
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
     from OCP.BRepGProp import BRepGProp
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
     from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
     from OCP.GProp import GProp_GProps
+    from OCP.TopTools import TopTools_ListOfShape
 
     from tools.fixture_m1 import extract_part_occ as X
     shape, sch = shape or X.load_step(step), run["scheme"]
     m, off = sch["rotation"], sch["offset"]
     back = lambda p: [sum(m[r][k] * (p[r] - off[r]) for r in range(3)) for k in range(3)]
-    out = []
+    out, near = [], _near(shape)
+
+    def overlap(bodies) -> float | None:
+        """这几个体和零件重叠多少 mm³；算不出来返回 None"""
+        cut, g = BRepAlgoAPI_Common(), GProp_GProps()
+        for add, xs in ((cut.SetArguments, [shape]), (cut.SetTools, bodies)):
+            q = TopTools_ListOfShape()
+            for x in xs:
+                q.Append(x)
+            add(q)
+        cut.Build()
+        if not cut.IsDone() or cut.Shape() is None or cut.Shape().IsNull():
+            return None
+        BRepGProp.VolumeProperties_s(cut.Shape(), g)
+        return g.Mass()
     for pc in sch["pieces"]:
+        bodies = []
         if pc["name"] == "仿形座":                          # 窝照零件的下表面铣（ADR-0260 S36）：贴着是应该的
             continue
         bx, pin = pc["boxes"], pc["kind"].startswith("locating_pin") or pc["name"] == "托板"
@@ -74,7 +95,7 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
             bx = [[[min(b[0][k] for b in bx) for k in range(3)], [max(b[1][k] for b in bx) for k in range(3)]]]
             pin = True
         for i, b in enumerate(bx):
-            if pc["name"] == "锁紧座" or pc["name"].startswith("螺钉") or pin and (len(bx) == 1 or (i > 0 if pc["name"] == "托板" else i == len(bx) - 1)):      # 销：盒子是外切的，按圆柱算
+            if pc["name"] in ("锁紧座", "扶正架") or pc["name"].startswith("螺钉") or pin and (len(bx) == 1 or (i > 0 if pc["name"] == "托板" else i == len(bx) - 1)):      # 销：盒子是外切的，按圆柱算
                 x, y, r, z0, z1 = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[1][0] - b[0][0]) / 2, b[0][2], b[1][2]
                 a = gp_Ax2(gp_Pnt(*back((x, y, z0 + 0.02))), gp_Dir(*[m[2][k] for k in range(3)]))
                 body = BRepPrimAPI_MakeCylinder(a, r - 0.02, z1 - z0 - 0.04).Shape()
@@ -87,25 +108,60 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
             else:
                 p, q = back([v + 0.02 for v in b[0]]), back([v - 0.02 for v in b[1]])
                 body = BRepPrimAPI_MakeBox(gp_Pnt(*[min(c) for c in zip(p, q, strict=True)]), gp_Pnt(*[max(c) for c in zip(p, q, strict=True)])).Shape()
-            g = GProp_GProps()
-            cut = BRepAlgoAPI_Common(shape, body)
-            if not cut.IsDone() or cut.Shape() is None or cut.Shape().IsNull():
+            if near([back([b[i][k] for k, i in enumerate(c)]) for c in itertools.product((0, 1), repeat=3)]):
+                bodies.append(body)
+        if len(bodies) > 3 and (v := overlap(bodies)) is not None and v <= 1.0:      # 一起求交都不到 1 mm³，单个更不会（ADR-0260 S42）
+            continue
+        if first and len(bodies) > 3 and v is not None and v > len(bodies):      # 平摊下来也超了：总有一个碰
+            return [f"{pc['name']} 和零件重叠 {v:.1f} mm³"]
+        for body in bodies:                                 # 超了，或者一起算不出来：逐个算
+            v = overlap([body])
+            if v is None:
                 out.append(f"{pc['name']} 和零件碰不碰没算出来")
-                continue
-            BRepGProp.VolumeProperties_s(cut.Shape(), g)
-            if g.Mass() > 1.0:
-                out.append(f"{pc['name']} 和零件重叠 {g.Mass():.1f} mm³")
+            elif v > 1.0:
+                out.append(f"{pc['name']} 和零件重叠 {v:.1f} mm³")
+            if first and out:
+                return out
     return list(dict.fromkeys(out))
 
 
-def _tube_overlap(shape, m, off, r0: float, r1: float, z0: float, z1: float) -> float:
-    """轴线在原点、半径 r0–r1、高 z0–z1 的一圈里有多少 mm³ 的零件（ADR-0260 S39：弹簧夹头、胀套心轴），按真实实体求交；算不出来当成全占了"""
+@functools.lru_cache(maxsize=4)
+def _near(shape):
+    """near(八个角点)：这个盒子有没有可能碰到零件。零件没有一个面的包围盒碰得到它、盒子中心又不在零件里，就一定不碰，不用求交（ADR-0260 S42）"""
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_IN
+    from OCP.TopExp import TopExp_Explorer
+    lo, hi, e = [], [], TopExp_Explorer(shape, TopAbs_FACE)
+    while e.More():
+        b = Bnd_Box()
+        BRepBndLib.Add_s(e.Current(), b)
+        c = b.Get()
+        lo.append(c[:3])
+        hi.append(c[3:])
+        e.Next()
+    lo, hi, inside = np.array(lo), np.array(hi), BRepClass3d_SolidClassifier(shape)
+
+    def near(corners) -> bool:
+        p = np.array(corners)
+        a, b = p.min(axis=0), p.max(axis=0)
+        if bool(np.any(np.all((lo <= b + 1e-3) & (hi >= a - 1e-3), axis=1))):
+            return True
+        inside.Perform(gp_Pnt(*[float(x) for x in (a + b) / 2]), 1e-6)
+        return inside.State() == TopAbs_IN
+    return near
+
+
+def _tube_overlap(shape, m, off, r0: float, r1: float, z0: float, z1: float, c=(0.0, 0.0)) -> float:
+    """轴线在 c（不给就是原点）、半径 r0–r1、高 z0–z1 的一圈里有多少 mm³ 的零件（ADR-0260 S39：弹簧夹头、胀套心轴），按真实实体求交；算不出来当成全占了"""
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut
     from OCP.BRepGProp import BRepGProp
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
     from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
     from OCP.GProp import GProp_GProps
-    at = lambda z: gp_Ax2(gp_Pnt(*[sum(m[r][k] * (p - off[r]) for r, p in enumerate((0.0, 0.0, z))) for k in range(3)]), gp_Dir(*[m[2][k] for k in range(3)]))
+    at = lambda z: gp_Ax2(gp_Pnt(*[sum(m[r][k] * (p - off[r]) for r, p in enumerate((*c, z))) for k in range(3)]), gp_Dir(*[m[2][k] for k in range(3)]))
     body = BRepPrimAPI_MakeCylinder(at(z0), r1, z1 - z0).Shape()
     if r0 > 0:
         body = BRepAlgoAPI_Cut(body, BRepPrimAPI_MakeCylinder(at(z0 - 1.0), r0, z1 - z0 + 2.0).Shape()).Shape()
@@ -128,10 +184,10 @@ def firm(step: str, material: str | None = None) -> CR.Firm | None:
     def exact(p) -> list[str]:
         """模板放好的一套先精确复核，碰了就换下一种摆法，不等到最后才整套作废（ADR-0260 S25）"""
         ps = [{"name": q.name, "kind": q.kind, "made": q.made, "boxes": [[list(b.lo), list(b.hi)] for b in q.boxes]} for q in p.pieces]
-        return collide({"scheme": {"rotation": p.rotation, "offset": p.offset, "pieces": ps}}, step, shape)
+        return collide({"scheme": {"rotation": p.rotation, "offset": p.offset, "pieces": ps}}, step, shape, first=True)
     f = CR.Firm(*_solid(step), y / float(CR.table()["params"]["yield_safety"]["value"]))
     f.exact = exact
-    f.overlap = lambda m, off, r0, r1, z0, z1: _tube_overlap(shape, m, off, r0, r1, z0, z1)
+    f.overlap = lambda m, off, r0, r1, z0, z1, c=(0.0, 0.0): _tube_overlap(shape, m, off, r0, r1, z0, z1, c)
     return f
 
 

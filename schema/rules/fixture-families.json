@@ -2649,6 +2649,48 @@
       "note": "ADR-0260 S41。标准件，不用做"
     },
     {
+      "id": "steady_frame",
+      "title": "扶正架：高处的外圆套一块扶正板，四根立柱拧在锁紧座上把它撑住",
+      "kind": "locating_pin_round",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "立柱 Ø25、Ø32、Ø40，细的先；绕外圆匀着站四根，能近就近，离外圆不小于 4 mm；扶正板盖住立柱，外边留 3 mm，厚 8–20 mm，上面比零件顶面低 3 mm 以上",
+          "reason": "面铣刀让得开；越近板越小"
+        },
+        {
+          "id": "R2",
+          "text": "用钢；扶正板过孔心剖成两半，留 3 mm 的缝，孔两边各一颗内六角螺钉横着拉拢，抱住零件",
+          "reason": "光套着只能防翻，抱紧了还能防转；整块厚板只开一个口的拉不动，所以剖成两半"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S42。高件切顶面时防翻"
+    },
+    {
       "id": "form_seat",
       "title": "仿形座：照零件下表面铣窝的一块钢座，零件沉进去，螺钉装在按零件开孔的底板上",
       "kind": "locating_plate",
