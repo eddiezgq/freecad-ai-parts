@@ -50,7 +50,7 @@ AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     #
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线",
-              "impeller5": "叶轮流道（五轴）", "drill5": "五轴逐孔钻"}           # 五轴联动（ADR-0106 C3d）；逐孔钻 ADR-0380
+              "impeller5": "叶轮流道（五轴）", "drill5": "五轴逐孔钻", "deburr5": "五轴去毛刺"}   # 五轴联动（ADR-0106 C3d）；逐孔钻 ADR-0380；去毛刺 ADR-0386
 
 
 PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
@@ -3792,9 +3792,127 @@ def regenerate_drill5(op) -> None:
     op.Spindle = json.dumps({"rpm": round(rpm)})
 
 
+def _reach_ok(mm, a) -> bool:
+    from analysis.cam import tilt
+
+    return tilt.reach(mm, a) is not None
+
+
+def _deburr5_tool_fits(t, w) -> bool:
+    """倒角刀倒得了 w 宽的对称倒角（五轴去毛刺，ADR-0386）：倒角带最宽 2w（两面几乎反向时），按 2w 核"""
+    from analysis.cam import deburr5 as B5
+
+    al = math.radians(float(t["tip_angle_deg"]) / 2)
+    return float(t.get("tip_diameter_mm", 0.0)) / 2 / math.sin(al) + B5.EXTRA + 2 * w <= float(t["diameter_mm"]) / 2 / math.sin(al)
+
+
+def regenerate_deburr5(op) -> None:
+    """五轴去毛刺的刀路（ADR-0386）：点选的边（Geometry）→ cam_fc.deburr5_chains → analysis.cam.deburr5.moves；
+    安全球按作业毛坯外接球 + 10；转速 = 1000·vc / (π·D)（不超机床最高转速），进给 = fz × 刃数 × 转速；刀轴够不着的点报错"""
+    from analysis.cam import deburr5 as B5
+    from analysis.cam import drill5 as D5
+    from analysis.cam import tools as TL
+    from freecad_addon.fc import cam_fc
+
+    job = job_of(op)
+    t = TL.get(_lib(job), op.ToolId)
+    if t.get("kind") != "chamfer_mill":
+        raise CamObjError(f"{op.Label}：五轴去毛刺要用倒角刀")
+    if op.Vc <= 0 or op.Feed <= 0:
+        raise CamObjError(f"{op.Label}：vc、每齿进给要大于 0")
+    names = [n for _o, subs in op.Geometry for n in subs]
+    if not names:
+        raise CamObjError(f"{op.Label}：没有点选边")
+    d = float(t["diameter_mm"])
+    rpm = min(1000.0 * op.Vc / (math.pi * d), _max_rpm(job))
+    f = op.Feed * float(t.get("flutes") or 2) * rpm
+    st = _js(job, "PartData", {}).get("stock") or {}
+    if len(st.get("box") or []) != 4 or not st.get("height"):
+        raise CamObjError(f"{op.Label}：作业没有毛坯尺寸，定不了安全球")
+    c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
+    z_top = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    w = float(getattr(op, "DeburrWidth", 0.0) or 0.0) or cam_fc.DEBURR_WIDTH
+    try:
+        chains = cam_fc.deburr5_chains(job.Model.Shape, names, z_top)
+        floor = float(cam_fc.exact_bbox(job.Model.Shape).ZMin) - z_top   # 零件底面（程序坐标）：刀刃不往下伸过它（碰夹具）
+        mv = B5.moves(chains, w, float(t["tip_angle_deg"]) / 2, float(t.get("tip_diameter_mm", 0.0)) / 2, d, f, f / 3, c, R,
+                      floor_z=floor)
+    except (cam_fc.CamFcError, B5.Deburr5Error, D5.Drill5Error) as exc:
+        raise CamObjError(f"{op.Label}：{exc}") from exc
+    mm = _machine_model(job)
+    bad = next((m for m in mv if m.get("t") == "feed" and not _reach_ok(mm, m["axis"])), None)
+    if bad is not None:
+        raise CamObjError(f"{op.Label}：刀轴 {_vec_text(bad['axis'])} 机床回转轴够不着")
+    op.Moves = json.dumps(mv)
+    op.Spindle = json.dumps({"rpm": round(rpm)})
+
+
+@_undo_step("五轴去毛刺")
+def deburr5_edges(job, width: float = 0.0) -> dict:
+    """一键五轴去毛刺（ADR-0386）：三轴够不着的凸锐边（斜面、曲面、侧面、斜交的边，cam_fc.spatial_sharp_edges）全部倒钝，
+    放在作业第一个装夹里建一道“五轴去毛刺”工序。刀轴在边中点够不着的边写进说明、不编程。
+    倒角刀取刀具库里倒得了的最小一把；状态“待确认”。→ {"ops": [工序], "notes": [说明]}"""
+    from analysis.cam import deburr5 as B5
+    from analysis.cam import tools as TL
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_fc
+
+    if job.Kind != "mill":
+        raise CamObjError("五轴去毛刺只用于铣削作业")
+    if not _has_rotary(job):
+        raise CamObjError(f"机床 {job.Machine} 没有回转轴，做不了五轴去毛刺：作业的机床选五轴加工中心")
+    w = float(width) or cam_fc.DEBURR_WIDTH
+    ok_t = [t for t in _lib(job).get("tools", []) if t.get("kind") == "chamfer_mill" and _deburr5_tool_fits(t, w)]
+    if not ok_t:
+        raise CamObjError(f"刀具库里没有能倒 {w:g} 宽的倒角刀")
+    t = min(ok_t, key=lambda x: float(x["diameter_mm"]))
+    shape = job.Model.Shape
+    mm = _machine_model(job)
+    half, r0, d = float(t["tip_angle_deg"]) / 2, float(t.get("tip_diameter_mm", 0.0)) / 2, float(t["diameter_mm"])
+    edges, notes = [], []
+    for nm in cam_fc.spatial_sharp_edges(shape):
+        e = shape.getElement(nm)
+        u = (e.FirstParameter + e.LastParameter) / 2
+        p = e.valueAt(u)
+        f1, f2 = cam_fc._edge_faces(shape, e, nm)
+        n1, n2, tg = cam_fc._face_normal(f1, p), cam_fc._face_normal(f2, p), e.tangentAt(u)
+        try:
+            _C, a, _b = B5.pose([p.x, p.y, p.z], [tg.x, tg.y, tg.z], [n1.x, n1.y, n1.z], [n2.x, n2.y, n2.z], w, half, r0, d)
+        except B5.Deburr5Error as exc:
+            notes.append(f"未知：{nm}：{exc}，没编程")
+            continue
+        if not _reach_ok(mm, a):
+            notes.append(f"未知：{nm}（刀轴 {_vec_text(a)}）机床回转轴够不着，要翻面装夹，没编程")
+            continue
+        edges.append(nm)
+    if not edges:
+        raise CamObjError("零件上没有五轴够得着、三轴够不着的锐边" + (f"（{len(notes)} 条够不着）" if notes else ""))
+    cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
+    mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
+    vc, fz = mid(cc.get("vc_m_min")), mid(cc.get("fz_mm"))
+    if not fz and mid(cc.get("f_mm_rev")):           # 倒角刀样本多给每转进给：按刃数折成每齿
+        fz = mid(cc.get("f_mm_rev")) / float(t.get("flutes") or 2)
+    s = setups(job)[0]
+    taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+    same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
+    op = new_op(s, "deburr5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fz,
+                reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else "锐边倒钝；参数取样本范围的中间值"))
+    op.Geometry = [(job.Model, edges)]
+    op.DeburrWidth = w
+    op.Label = f"五轴去毛刺 C{w:g}（{len(edges)} 条边）"
+    if vc and fz:
+        regenerate(op)
+    op.Check = "待确认"
+    job.Document.recompute()
+    return {"ops": [op], "notes": list(dict.fromkeys(notes))}
+
+
 def regenerate_five(op) -> None:
     if op.OpKind == "drill5":
         regenerate_drill5(op)
+        return
+    if op.OpKind == "deburr5":
+        regenerate_deburr5(op)
         return
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
@@ -4468,6 +4586,8 @@ def _engrave_like(o) -> bool:
     if o.OpKind == "engrave":
         return True
     if o.OpKind == "chamfer" and o.Geometry and all(n.startswith("Edge") for _obj, subs in o.Geometry for n in subs):   # 锐边去毛刺（ADR-0382）
+        return True
+    if o.OpKind == "deburr5":                       # 五轴去毛刺（ADR-0386）
         return True
     if o.OpKind == "project" and float(getattr(o, "ProjectDepth", 0.0) or 0.0) > 0:   # 投影刻入（ADR-0363）
         return True
