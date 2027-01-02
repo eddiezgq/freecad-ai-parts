@@ -1,0 +1,62 @@
+{
+ "format": "fixture-bolt-tryout/1",
+ "what": "ADR-0260 S41：S39、S40 没有夹法的 9 件，用盲测那版程序只试借孔锁紧这一种。照着它们改的程序，不是盲测",
+ "program": "39f56328",
+ "required": 3.931,
+ "passed": 1,
+ "rows": [
+  {
+   "id": "om_d03",
+   "outcome": "passed",
+   "s_star": 4.23
+  },
+  {
+   "id": "om_d07",
+   "outcome": "failed",
+   "s_star": 1.96,
+   "why": "夹得住只有 1.96 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d18",
+   "outcome": "failed",
+   "s_star": 2.12,
+   "why": "夹得住只有 2.12 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d23",
+   "outcome": "failed",
+   "s_star": 3.92,
+   "why": "夹得住只有 3.92 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d47",
+   "outcome": "failed",
+   "s_star": null,
+   "why": "4 个 Ø4.5 的孔：孔口没有一圈平的地方"
+  },
+  {
+   "id": "om_d70",
+   "outcome": "failed",
+   "s_star": 0.722,
+   "why": "夹得住只有 0.722 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d79",
+   "outcome": "failed",
+   "s_star": 1.19,
+   "why": "夹得住只有 1.19 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d82",
+   "outcome": "failed",
+   "s_star": 3.32,
+   "why": "夹得住只有 3.32 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d90",
+   "outcome": "failed",
+   "s_star": 1.15,
+   "why": "夹得住只有 1.15 倍，要求 3.93 倍"
+  }
+ ]
+}

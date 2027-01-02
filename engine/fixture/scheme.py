@@ -93,6 +93,7 @@ class Placement:
     part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
     shade: list = field(default_factory=list)              # [(起, 止)]：沿轴哪几段被抱紧座整圈盖住，示意载荷不能放（ADR-0260 S35）
     lid: tuple | None = None                               # (x, y, 半径)：垫圈盖住的一圈，示意载荷不放在它下面（ADR-0260 S35）
+    lids: list = field(default_factory=list)               # [(x, y, 半径, 顶高)]：螺钉头，比加工面高的，四周不放示意载荷（ADR-0260 S41）
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
     plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
@@ -1040,6 +1041,9 @@ def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[lis
             spots = [q for q in spots if math.dist(q[:2], lid[:2]) > lid[2]]
             if not spots:
                 return [], f"最高的朝上平面 F{i} 被垫圈盖住，刀切不到", None
+        spots = [q for q in spots if not any(h > z and math.dist(q[:2], (x, y)) <= r for x, y, r, h in getattr(p, "lids", None) or [])]
+        if not spots:
+            return [], f"最高的朝上平面 F{i} 被螺钉头占住，刀切不到", None
         w = min(max(q[0] for q in pts) - min(q[0] for q in pts), max(q[1] for q in pts) - min(q[1] for q in pts))
         return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）", w
     if best_c is not None:
@@ -1097,8 +1101,8 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None
         if r.unilateral:
             sup.append(Support(k, free if r.slick else mu))
         else:                                             # 定位销：正反两向都能推，无摩擦
-            sup += [Support(k, free), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free)]
-    cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, mu, "自研压板族 R5 算的下限（偏安全）")
+            sup += [Support(k, free, r.cap_n), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free, r.cap_n)]
+    cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, free if r.slick else mu, "自研压板族 R5 算的下限（偏安全）")
           for r, f in zip(clamp_rows, p.clamp_force_n, strict=True)]
     cl += [Clamp(Contact.make(r.name, r.point, r.normal), p.clamp_force_n[0], mu, "扇形爪：三块的力一样大") for r in rows if r.pushed]
     if not load.get("safety"):
@@ -1146,7 +1150,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
             q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-", "clasp-", "arbor-", "pocket-")) else {}))
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-", "clasp-", "arbor-", "pocket-", "bolt-")) else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

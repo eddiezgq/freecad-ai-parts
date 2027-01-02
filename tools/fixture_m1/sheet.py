@@ -62,6 +62,7 @@ def unchecked(auto: Mapping | None) -> list[str]:
             "chuck": ["夹紧力按目录的新卡盘数据上下各放宽四分之一；软爪的变形、爪和基爪的连接没有算。"],
             "clasp": ["压在圆弧上的力按左右各偏 30° 的两条线、沿轴向三处算；轴的弯曲由有限元一起算。上盖按梁核过；下半座、螺柱拧进下半座的螺纹没有核。", *hollow],
             "arbor": ["垫圈按悬臂的环核过；心轴的剪切、法兰的弯曲没有核。零件绕孔转动只靠压紧的摩擦，算的时候当垫圈自己不转；垫圈要是跟着转，止转的力会小一截。"],
+            "bolt": ["横向力靠零件和凸台之间的摩擦，加上定位的销、止口（力有上限），螺钉头下的摩擦没算进去；孔口的压应力、凸台的弯曲核过，借来的孔是光孔还是螺纹孔、螺纹多大，是按孔径猜的，要人看图确认。"],
             "pocket": ["窝壁按“只顶、不摩擦”算，壁厚按悬臂核过，拐角、开口处没有另核；窝和零件四周有间隙，切削时零件会先挪到靠住一边。压板压在顶面上的地方这次铣不到，要挪开压板再铣一次。"],
             "soft": ["夹紧力按说明书的新钳数据上下各放宽四分之一；软钳口的变形、凹槽铣得准不准没有算。"],
             "vise": ["夹紧力按说明书的新钳数据上下各放宽四分之一；钳口贴不贴得实、活动钳口会不会上翘没有算。"]}.get(k, [])
@@ -141,6 +142,10 @@ def friendly(cid: str) -> str:
         return f"带法兰的心轴 Ø{m[3]}，法兰 Ø{m[4]} × {m[5]}，穿 {m[1]} 根 M{m[2]} 螺柱"
     if m := re.search(r"\.ew-(\d)m(\d+)-d([\d.]+)x([\d.]+?)-", cid):
         return f"端面垫圈 Ø{m[3]} × {m[4]}，{m[1]} 个 M{m[2]} 孔"
+    if m := re.search(r"\.bs-(m\d+)-d([\d.]+)x([\d.]+)-(\d)(m\d+)-p([\d.]+)x([\d.]+?)-", cid):
+        return f"锁紧座 Ø{m[2]} × {m[3]}，{m[4]} 个凸台 Ø{m[6]}、顶高 {m[7]}，中间攻 {m[5].upper()}"
+    if m := re.search(r"\.ls([wu]?)-(m\d+)(?:p([\d.]+))?x([\d.]+?)-", cid):
+        return f"内六角螺钉 {m[2].upper()}{f'×{m[3]}' if m[3] else ''}，长{'' if m[1] == 'u' else '不小于'} {m[4]}" + ("，加平垫圈" if m[1] == "w" else "")
     if m := re.search(r"\.sd-(m\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
         return f"压瓦，扣 Ø{m[2]} 外圆，{m[3]} × {m[4]}，高 {m[5]}（配 {m[1].upper()} 压板）"
     if m := re.search(r"\.pp-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
@@ -230,6 +235,15 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
             nm = (run.get("straps") or {})[cid]["torque"]
             add(f"双头螺柱 {d}（DIN 6379，8.8 级），长度照实际叠厚配", k * n, ("拧在下半座上" if k == 2 else "拧进底板") + f"，拧紧 {nm:g} N·m 以内，照“会不会把零件压坏”那张表")
             add(f"六角螺母 {d}（ISO 4032，不低于 8 级）", k * n, "配螺柱")
+        elif m := re.match(r"ls([wu]?)-(m\d+)(?:p([\d.]+))?x([\d.]+?)-", short):      # 穿过零件的孔锁紧（ADR-0260 S41）
+            up = m[1] == "u"
+            add(f"内六角圆柱头螺钉 {m[2].upper()}{f'×{m[3]}' if m[3] else ''}，长{'' if up else '不小于'} {m[4]}（ISO 4762，8.8 级）", n, f"{'从锁紧座背面拧进零件的螺纹孔' if up else '穿过零件自己的孔拧进锁紧座'}，拧紧 {(run.get('straps') or {})[cid]['torque']:g} N·m 以内，照“会不会把零件压坏”那张表")
+            if m[1] == "w":
+                add(f"平垫圈 {m[2].upper()}（ISO 7089，200 HV）", n, "垫在螺钉头下")
+        elif m := re.match(r"bs-m(\d+)-d[\d.]+x([\d.]+)-", short):
+            k = int(m[1])
+            holes = next((len(p["holes"]) for p in (run.get("scheme") or {}).get("pieces", []) if p["id"] == cid and p.get("holes")), 2)
+            add(f"内六角圆柱头螺钉 M{k} × {F.screw_length(k, float(m[2]) - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", holes * n, "装锁紧座")
         elif short.startswith("fs-"):                         # 仿形座（ADR-0260 S36）：头沉进窝底
             k = int(d[1:])
             holes = next((len(p["holes"]) for p in (run.get("scheme") or {}).get("pieces", []) if p["id"] == cid and p.get("holes")), 2)
@@ -416,7 +430,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
 
 
 BODY = (("css-", "压板"), ("hb-", "平顶垫块"), ("sp-", "定位柱"), ("rp-", "支承柱"), ("seat-", "销座"), ("pp-", "平行垫铁"), ("pin-c", "圆柱销 Ø"), ("pin-r", "菱形销 Ø"), ("spigot-", "定心轴头"), ("hs-", "半圆座"),
-        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("manok-", "弹簧夹头座"), ("mando-", "胀套心轴"), ("clh-", "夹头"), ("mdk-", "胀套"), ("dbp-", "底板"), ("rb-", "等高支承"))
+        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("manok-", "弹簧夹头座"), ("mando-", "胀套心轴"), ("clh-", "夹头"), ("mdk-", "胀套"), ("dbp-", "底板"), ("rb-", "等高支承"), ("screw-", "内六角螺钉"), ("washer-", "平垫圈"), ("bs-", "锁紧座"))
 
 
 def shelf_name(b: str) -> str:

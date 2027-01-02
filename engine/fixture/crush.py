@@ -36,7 +36,7 @@ def press_max(setting: Mapping) -> float:
     if setting.get("vise") or setting.get("chuck"):
         return _handle(setting) * _handle_share(setting, "force_high") / int(setting["points"])
     if setting.get("bolts"):
-        return _bolted(setting, "strap_bolt_tension", "μmin", (int(setting["d"]) + 2.0) / 2.0) / math.cos(math.radians(float(setting["lean"])))      # 两条线斜着顶，每条的力比垂直分量大；算夹得住时不要这点好处
+        return _bolted(setting, "strap_bolt_tension", "μmin", setting["arm"][0] if "arm" in setting else (int(setting["d"]) + 2.0) / 2.0) / math.cos(math.radians(float(setting["lean"])))      # 两条线斜着顶，每条的力比垂直分量大；算夹得住时不要这点好处
     d = int(re.search(r"css-m(\d+)", setting["body"])[1])
     fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     b = float(setting["b"]) + F.heel_dk(int(setting["heel"])) / 2.0
@@ -46,7 +46,7 @@ def press_max(setting: Mapping) -> float:
 def press_min(setting: Mapping) -> float:
     """平口钳、卡盘、抱紧座、心轴每个接触点至少分到的力（算夹得住用）"""
     if setting.get("bolts"):
-        return _bolted(setting, "strap_clamp_force", "μG", _nut(int(setting["d"])))
+        return _bolted(setting, "strap_clamp_force", "μG", setting["arm"][1] if "arm" in setting else _nut(int(setting["d"])))
     return _handle(setting) * _handle_share(setting, "force_low") / int(setting["points"])
 
 
@@ -58,7 +58,7 @@ def _nut(d: int) -> float:
 def _bolted(setting: Mapping, rule: str, mu: str, r_mm: float) -> float:
     """抱紧座、心轴（ADR-0260 S35）：几根螺柱直接拉，没有杠杆，分到每个接触点的力"""
     d = int(setting["d"])
-    fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value(rule, mu), r_mm)
+    fm, _ = F.screw_preload(float(setting["torque"]), d, setting.get("pitch") or F.ISO261_COARSE[d], F._strap_value(rule, mu), r_mm)
     return fm * int(setting["bolts"]) / int(setting["points"])
 
 
