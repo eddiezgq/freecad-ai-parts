@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-ENTRIES = ("plunge", "helix", "ramp", "predrill")
+ENTRIES = ("plunge", "helix", "ramp", "profile", "predrill")   # profile：平滑轮廓斜线（ADR-0390）
 RETRACTS = ("full", "minimum")
 EPS = 1e-6
 HELIX_SEG = 36          # 螺旋每圈分几段
@@ -147,6 +147,38 @@ def ramp_points(path, z0: float, z1: float, deg: float) -> list[tuple[float, flo
     return pts
 
 
+LOOP_CLOSE = 1e-3      # 平滑轮廓斜线：本层路径回到下刀点（差不超过它）算封闭轮廓
+
+
+def profile_ramp_points(loop, z0: float, z1: float, deg: float) -> list[tuple[float, float, float]] | None:
+    """平滑轮廓斜线（ADR-0390，同 Fusion 的 Smooth profile ramp、Mastercam 的沿轮廓螺旋下刀）：沿封闭轮廓 loop（起点 = 终点）
+    一路往前、不掉头地斜着降，圈数 n = ⌈Δz / (L·tan deg)⌉，每圈降 Δz / n（斜角不超过 deg），回到起点时正好到 z1。
+    轮廓长 ≤ 0 或不封闭返回 None"""
+    seg = [math.dist(a, b) for a, b in itertools.pairwise(loop)]
+    L = sum(seg)
+    if L <= EPS or math.dist(loop[0], loop[-1]) > LOOP_CLOSE:
+        return None
+    n = max(1, math.ceil((z0 - z1) / (L * math.tan(math.radians(deg))) - 1e-9))
+    total, acc, pts = n * L, 0.0, []
+    for _k in range(n):
+        for q, sl in zip(loop[1:], seg, strict=True):
+            acc += sl
+            pts.append((q[0], q[1], z0 - (z0 - z1) * acc / total))
+    pts[-1] = (loop[0][0], loop[0][1], z1)
+    return pts
+
+
+def _first_loop(path, min_len: float):
+    """本层路径里第一次回到起点（差 ≤ LOOP_CLOSE）、且走过至少 min_len 的那一段 → 封闭轮廓；没有返回 None。
+    型腔一圈圈的刀路：下刀那一圈就是"""
+    acc = 0.0
+    for k in range(1, len(path)):
+        acc += math.dist(path[k - 1], path[k])
+        if acc >= min_len and math.dist(path[k], path[0]) <= LOOP_CLOSE:
+            return path[:k + 1]
+    return None
+
+
 def _path_after(moves, i: int, z: float, L: float) -> list[tuple[float, float]]:
     """moves[i] 是下刀（到 z）：从下刀点起，后面同一层连续进给的 XY 折线，截到长度 L"""
     pts = [_xy(moves[i])]
@@ -220,7 +252,9 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
     blocked(a, b) = XY 线段 a→b 碰不碰避让区（ADR-0345 决策 4）：碰的那一处不走不抬刀、不用最小抬刀，照常抬到安全高度。
     entry = "predrill"（预钻孔，ADR-0297）：刀盘下面还有料的下刀照原样直插，下刀点记成预钻孔，info["holes"] = [(x, y, 本处最深的下刀 z)]
     （同一 XY 只记一个，取最深的），由调用方在本工序前加钻孔。
-    返回 (新动作表, 计数 {plunge, helix, ramp, plunge_left, stay_down, retract_min}，预钻孔时再加 predrill、holes)"""
+    entry = "profile"（平滑轮廓斜线，ADR-0390）：本层路径是封闭轮廓时沿轮廓一路斜着降、不掉头；不封闭时照“ramp”来回斜线。
+    返回 (新动作表, 计数 {plunge, helix, ramp, plunge_left, stay_down, retract_min}，预钻孔时再加 predrill、holes，
+    平滑轮廓斜线时再加 profile)"""
     if entry not in ENTRIES:
         raise ValueError(f"下刀方式 {entry!r} 不认识：{' / '.join(ENTRIES)}")
     if retract not in RETRACTS:
@@ -230,6 +264,8 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
     if clear < 0 or stay_down < 0 or helix_d < 0:
         raise ValueError("安全距离、不抬刀距离、螺旋直径不能是负数")
     info = {"plunge": 0, "helix": 0, "ramp": 0, "plunge_left": 0, "stay_down": 0, "retract_min": 0}
+    if entry == "profile":
+        info["profile"] = 0
     if entry == "predrill":
         info.update(predrill=0, holes=[])
     holes: dict = {}                                 # 预钻孔：(x, y) 取 0.001 → [x, y, 最深 z]
@@ -344,9 +380,15 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
             if z_e < z_s - EPS:
                 emit({"t": "feed", "x": P[0], "y": P[1], "z": z_e, "f": fp})
             pts = None
+            if entry == "profile":                    # 平滑轮廓斜线：本层是封闭轮廓就沿它一路降，不掉头（ADR-0390）
+                loop = _first_loop(_path_after(moves, i, zb, math.inf), d / 4)
+                if loop:
+                    pts = profile_ramp_points(loop, z_e, zb, ramp_deg)
+                    if pts is not None:
+                        info["profile"] += 1
             path = _path_after(moves, i, zb, 2 * d)
-            if sum(math.dist(a, b) for a, b in itertools.pairwise(path)) >= d / 4:
-                pts = ramp_points(path, z_e, zb, ramp_deg)
+            if pts is None and sum(math.dist(a, b) for a, b in itertools.pairwise(path)) >= d / 4:
+                pts = ramp_points(path, z_e, zb, ramp_deg)    # 不封闭：来回斜线
                 info["ramp"] += 1
             if pts is None:
                 emit({**m})

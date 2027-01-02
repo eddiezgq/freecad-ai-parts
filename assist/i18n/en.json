@@ -10459,7 +10459,6 @@
 "{}：预钻孔的钻头 Ø{} 比铣刀 Ø{} 大，孔会碰到侧壁；换不大于铣刀的钻头": "{}: the predrill drill Ø{} is larger than the end mill Ø{} and would hit the walls; use a drill no larger than the end mill",
 "{}：预钻孔要用钻头（刀具库里类型为 drill 的刀）": "{}: predrill needs a drill (a tool of kind drill in the tool library)",
 "预钻孔 Ø{}（{} 的下刀点）": "Predrill Ø{} (entry points of {})",
-"{}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ predrill（预钻孔）": "{}: entry must be plunge / helix / ramp / predrill",
 "{}：下刀方式是预钻孔，请在“连接”页选钻头": "{}: entry is predrill, choose a drill on the Linking tab",
 "{}：钻头 {} 的刀具样本没有这个材料组的钻孔参数（vc、每转进给），请先在刀具库里补上": "{}: the catalog data of drill {} has no drilling parameters (vc, feed per rev) for this material group; add them in the tool library first",
 "{}：预钻孔要用钻头，{} 不是钻头": "{}: predrill needs a drill, {} is not a drill",
@@ -11711,5 +11710,7 @@
 "零件上的斜面、侧面按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2）：斜面面铣、斜面和侧面上的型腔；孔用“按孔方向建装夹”": "Group the part's inclined and side faces by direction and make a tilted-plane setup (3+2) for each direction the machine can reach: face milling of inclined faces, pockets on inclined and side faces; holes use \"Setups by hole direction\"",
 "{} 是斜面（斜长 {} mm），不当倒角：有回转轴时按斜面建装夹面铣，三轴用曲面精铣": "{} is an inclined face (slant length {} mm), not a chamfer: with rotary axes face-mill it via setups by inclined faces; on 3 axes use surface finishing",
 "连接：拐角圆滑半径（mm，0 = 不圆滑；只圆滑不过切、不留料的拐角，ADR-0389）": "Linking: corner smoothing radius (mm, 0 = off; only corners where it neither gouges nor leaves material are smoothed, ADR-0389)",
-"拐角圆滑半径 mm（0 = 不圆滑）": "Corner smoothing radius mm (0 = off)"
+"拐角圆滑半径 mm（0 = 不圆滑）": "Corner smoothing radius mm (0 = off)",
+"{}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ profile（平滑轮廓斜线）/ predrill（预钻孔）": "{}: entry must be plunge / helix / ramp / profile (smooth profile ramp) / predrill",
+"平滑轮廓斜线（沿封闭轮廓一路降、不掉头）": "Smooth profile ramp (descend continuously along the closed contour, no reversals)"
 }
