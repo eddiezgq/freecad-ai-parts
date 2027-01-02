@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 GAMMA_BAD = 0.1
@@ -182,6 +183,22 @@ def convergence(values: list[float], r: float, tol: float = 0.05, what: str = "�
             return item(f"网格收敛（{what}）", UNKNOWN, f"{why}，按理论阶 2、安全系数 3 保守估计网格误差 {g:.1%}，大于 {tol:.0%}：再加密网格",
                         "再加密网格", tolerance_ratio=tol, **rr)
     return item(f"网格收敛（{what}）", UNKNOWN, "加密后的变化不规则，估计不出网格误差", "再加密一层，或换一个加密比后重做收敛核查", tolerance_ratio=tol, **rr)
+
+
+SINGULAR_SLOPE = 0.3            # 细则-F26 决定 2：90° 内角的理论指数 0.4555（Williams 1952），网格还粗时由小往大靠
+
+
+def growth_slopes(values: list[float], hs: list[float]) -> list[float]:
+    """相邻两层的应力增长指数 ln(σ₂/σ₁) / ln(h₁/h₂)：光滑处趋于 0，尖角处趋于奇异指数。单元没变小或应力不为正时返回空"""
+    if len(values) != len(hs) or min(values) <= 0 or any(b >= a for a, b in pairwise(hs)):
+        return []
+    return [math.log(b / a) / math.log(g / h) for a, b, g, h in zip(values, values[1:], hs, hs[1:])]
+
+
+def looks_singular(values: list[float], hs: list[float]) -> bool:
+    """只看各层应力：增长指数一层比一层大，最后一层 ≥ 0.3"""
+    k = growth_slopes(values, hs)
+    return len(k) >= 2 and all(b > a for a, b in pairwise(k)) and k[-1] >= SINGULAR_SLOPE
 
 
 def verdict(items: list[dict]) -> str:

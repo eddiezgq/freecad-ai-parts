@@ -230,7 +230,8 @@ def _fold_from_mesh(gmsh) -> dict:
 def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
     """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0249，线索 #58(2)）。
     判据：棱上取点 p，面 1 上垂直于棱、指向面 1 内部的切向 t₁，面 2 的外法向 n₂；t₁·n₂ > 0 即面 1 伸到面 2 的外侧 = 凹。
-    返回 [{"id", "points": [[x, y, z], ...], "length_mm"}]"""
+    返回 [{"id", "points": [[x, y, z], ...], "length_mm", "path": 沿真实曲线加密的点, 圆棱另有 "circle": {"radius_mm", "center_mm"}}]；
+    points 只是判凹凸用的取样点，量距离要用 path（细则-F26 决定 1：整圆只取 3 点连成折线，离轴肩棱 0.1 mm 的点曾被量成 27 mm）"""
     out = []
     with _LOCK, tempfile.TemporaryDirectory() as tmp:
         gmsh = _gmsh()
@@ -265,11 +266,17 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
             t = np.cross(tan, n)
             t /= max(np.linalg.norm(t), 1e-30)
             eps = 1e-3 * max(1.0, np.linalg.norm(p))
+            best = None
             for s in (1, -1):
                 q = np.array(gmsh.model.getClosestPoint(2, f, list(p + s * eps * t))[0], float)
                 if gmsh.model.isInside(2, f, list(q)):
-                    return s * t
-            raise ValueError("取不到面内方向")
+                    # 圆柱面边上，走错方向的那一步会被投到圆弧的另一头，也“在面上”：取投影离这一步最近的（细则-F26 偏差 1）
+                    far = float(np.linalg.norm(q - p - s * eps * t))
+                    if best is None or far < best[0]:
+                        best = (far, s)
+            if best is None:
+                raise ValueError("取不到面内方向")
+            return best[1] * t
 
         for _, e in gmsh.model.getEntities(1):
             up, _ = gmsh.model.getAdjacencies(1, e)
@@ -303,24 +310,68 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
                 last = int(float(np.dot(t1, n2)) > CONCAVE_DOT)
                 hits += last
             if pts and hits * 2 > len(pts):
-                out.append({"id": int(e), "points": pts, "length_mm": round(gmsh.model.occ.getMass(1, e), 4)})
+                length = float(gmsh.model.occ.getMass(1, e))
+                out.append({"id": int(e), "points": pts, "length_mm": round(length, 4), **_edge_path(gmsh, e, length)})
     return out
 
 
-def distance_to_edges(point, edges: list[dict]) -> float:
-    """点到凹棱采样点（及相邻采样点连线）的最近距离；没有凹棱时 inf"""
+PATH_SAG_MM = 0.01                   # 细则-F26 决定 1：折线代替真实曲线的弦高误差上限（另不超过棱长的万分之一）
+PATH_MAX = 8192
+
+
+def _edge_path(gmsh, e: int, length: float) -> dict:
+    """棱的折线：直线取两端；曲线逐次加倍取点，到各段中点离弦的距离不超过限值。圆另给半径与圆心"""
+    lo, hi = gmsh.model.getParametrizationBounds(1, e)
+
+    def at(u):
+        return np.array(gmsh.model.getValue(1, e, [float(x) for x in u]), float).reshape(-1, 3)
+
+    kind = gmsh.model.getType(1, e)
+    if kind == "Line":
+        return {"path": at([lo[0], hi[0]]).tolist()}
+    tol = min(PATH_SAG_MM, 1e-4 * length)
+    n = 16
+    P = at(np.linspace(lo[0], hi[0], n + 1))
+    while n < PATH_MAX:
+        n *= 2
+        Q = at(np.linspace(lo[0], hi[0], n + 1))
+        a, b, m = Q[:-2:2], Q[2::2], Q[1::2]
+        ab = b - a
+        t = np.einsum("ij,ij->i", m - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-30)
+        sag = float(np.linalg.norm(a + t[:, None] * ab - m, axis=1).max())
+        P = Q
+        if sag <= tol:
+            break
+    out = {"path": P.tolist()}
+    if kind == "Circle":
+        a, b, c = P[0], P[n // 3], P[2 * n // 3]
+        u, v = b - a, c - a
+        w = np.cross(u, v)
+        center = a + (np.dot(v, v) * np.cross(w, u) + np.dot(u, u) * np.cross(v, w)) / (2 * np.dot(w, w))
+        out["circle"] = {"radius_mm": round(float(np.linalg.norm(a - center)), 4), "center_mm": [round(float(x), 4) + 0.0 for x in center]}
+    return out
+
+
+def nearest_edge(point, edges: list[dict]) -> tuple[float, dict | None, list[float] | None]:
+    """离点最近的凹棱：(距离 mm, 棱, 棱上最近的点)；没有凹棱时 (inf, None, None)"""
     p = np.asarray(point, float)
-    best = math.inf
+    best, edge, at = math.inf, None, None
     for e in edges:
-        P = np.asarray(e["points"], float)
-        for i in range(len(P)):
-            best = min(best, float(np.linalg.norm(P[i] - p)))
-            if i:
-                a, b = P[i - 1], P[i]
-                ab = b - a
-                t = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-30), 0, 1))
-                best = min(best, float(np.linalg.norm(a + t * ab - p)))
-    return best
+        P = np.asarray(e.get("path") or e["points"], float)
+        a, b = (P[:-1], P[1:]) if len(P) > 1 else (P, P)
+        ab = b - a
+        t = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-30), 0, 1)
+        q = a + t[:, None] * ab
+        d = np.linalg.norm(q - p, axis=1)
+        k = int(d.argmin())
+        if d[k] < best:
+            best, edge, at = float(d[k]), e, [float(x) for x in q[k]]
+    return best, edge, at
+
+
+def distance_to_edges(point, edges: list[dict]) -> float:
+    """点到凹棱（真实曲线，弦高误差 ≤ 0.01 mm）的最近距离；没有凹棱时 inf"""
+    return nearest_edge(point, edges)[0]
 
 
 def sphere_radius(step_path: str, face_id: int) -> float | None:

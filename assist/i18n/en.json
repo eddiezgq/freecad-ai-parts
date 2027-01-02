@@ -1,4 +1,9 @@
 {
+"加密 {} 层仍越加密越大：最大应力离凹棱（没倒圆的内角）{} mm，是应力奇异点，这一点的应力不能当设计依据。这条凹棱是半径 {} mm 的圆棱，圆心 ({}, {}, {})，最近处 ({}, {}, {})": "Still growing after {} levels: the maximum stress is {} mm from a concave edge (an inner corner without a fillet), a stress singularity; the stress at this point cannot be used as a design basis. The edge is a circle of radius {} mm centred at ({}, {}, {}); nearest point ({}, {}, {})",
+"加密 {} 层仍越加密越大：最大应力离凹棱（没倒圆的内角）{} mm，是应力奇异点，这一点的应力不能当设计依据。这条凹棱长 {} mm，最近处 ({}, {}, {})": "Still growing after {} levels: the maximum stress is {} mm from a concave edge (an inner corner without a fillet), a stress singularity; the stress at this point cannot be used as a design basis. The edge is {} mm long; nearest point ({}, {}, {})",
+"把这条棱倒圆后再算，或只看离开它的应力": "Fillet this edge and recalculate, or only read stresses away from it",
+"加密 {} 层，应力涨得越来越快，像是尖角或点载荷造成的应力奇异，但在几何上没找到：这一点的应力先不要用": "Over {} refinement levels the stress grows faster and faster, which looks like a singularity from a sharp corner or a point load, but none was found in the geometry: do not use the stress at this point yet",
+"检查该处是否有很小的尖角、点载荷或支承边，改掉后再算": "Check this spot for a tiny sharp corner, a point load or a support edge, correct it and recalculate",
 "AI 提醒：{}": "AI note: {}",
 "每天几班": "Shifts per day",
 "每天几班？": "How many shifts a day?",
@@ -9541,7 +9546,6 @@
 "。局部尺寸最小的是面 {}（{}，约 {} mm，全局尺寸 {} mm）：多半是小圆角、小孔按曲率加密造成的——可以去掉这个特征、只看远处的应力，或把网格尺寸调大": ". The smallest local size is on face {} ({}, about {} mm; global size {} mm): most likely a small fillet or hole refined by curvature. Remove that feature and read stresses away from it, or increase the mesh size",
 "前三层越加密越大；想加第 4 层再判，没算成（{}）：不能断定是奇异点还是网格不够细": "The first three levels keep growing; a 4th level to decide could not be computed ({}): cannot tell whether this is a singularity or the mesh is still too coarse",
 "加密 {} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格": "Still growing after {} levels, but there is no concave edge or line load nearby: most likely the mesh is still too coarse (not a singularity); refine further",
-"加密 {} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{} mm，是应力奇异点，这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力": "Still growing after {} levels: the check point is {} mm from a concave edge (an unfilleted inner corner), a stress singularity; the stress there cannot be used for design. Add a fillet and run again, or read stresses away from it",
 "零件上有 {} 条没倒圆的凹棱不在收敛核查的加密区内（如 {}）：那里的应力理论上无穷大，不要读那里的应力；离它近的结果也可能偏": "The part has {} unfilleted concave edges outside the convergence-check refinement zone (e.g. {}): stresses there are theoretically infinite, do not read them; nearby results may also be affected",
 "柱面支承（面 {}）按轴承写：只限轴承位中间宽 {} mm 的一圈，轴可以在轴承里转一点角度": "Cylindrical support (faces {}) modelled as a bearing: only a ring {} mm wide in the middle of the bearing seat is constrained, so the shaft can tilt slightly in the bearing",
 "柱面支承（面 {}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）": "Cylindrical support (faces {}) constrains the whole face: this clamps the shaft and overstates frequencies; for a bearing use band_mm: 1 (the default)",
