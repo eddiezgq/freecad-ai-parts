@@ -78,6 +78,18 @@ def _zhome(m: dict, tool) -> float:
     return float(m["z"][1])
 
 
+def _rot_only(st, rb):
+    """只转回转轴、刀不动的段（分度、非 RTCP 定位）的用时记进 st["rot_only_s"]（ADR-0385）：G00 按各轴快移，G01 按 F（°/min）"""
+    if not rb:
+        return
+    if st["motion"] == 0:
+        t = rot_rapid_s(st["rot"], rb, st["_m"])
+    else:
+        da = max((abs(float(v) - float(st["rot"].get(k, 0.0))) for k, v in rb.items()), default=0.0)
+        t = 60.0 * da / st["f"] if st["f"] > 0 else 0.0
+    st["rot_only_s"] = st.get("rot_only_s", 0.0) + t
+
+
 def parse(text, m, wear_comp=False):
     """→ {"moves": [...], "tools": [...], "warnings": [...], "rpm_max": ..}
     move：{"t": "rapid"|"feed", "a": (x, y, z), "b": (x, y, z), "line": 行号, "tool": 刀号, "f": 进给, "per_rev": bool,
@@ -88,7 +100,7 @@ def parse(text, m, wear_comp=False):
     lathe = m["kind"] in ("lathe", "mill_turn")          # 车铣中心：车削按车床读，铣削（G12.1 / G7.1）另记工件坐标（ADR-0106 C2b）
     st = {"pos": [0.0, 0.0, 0.0], "abs": True, "motion": 0, "f": 0.0, "per_rev": lathe, "css": None, "rpm": 0.0,
           "smax": None, "tool": 0, "scale": 1.0, "ret98": True, "plane": 18 if lathe else 17, "spin": False, "pending_tool": 0,
-          "frame": None, "mt": None, "rtcp": False, "rot": {}}
+          "frame": None, "mt": None, "rtcp": False, "rot": {}, "_m": m}
     rot_ids = [] if lathe else list(m.get("rotary") or [])     # 五轴：程序里的回转轴字（ADR-0106 C3a）
     model = m.get("model") or {}
     from analysis.cam import machine_model as _MM
@@ -575,6 +587,7 @@ def parse(text, m, wear_comp=False):
             # 记成倾斜面（工件坐标 = Mᵀ · 程序坐标，M 使工件转到当前角度），A 回 0 就取消
             from analysis.cam import kinematics as _K
 
+            _rot_only(st, rot_b)
             st["rot"] = rot_b
             th = float(rot_b[ix_ax["id"]])
             if abs(math.remainder(th, 360.0)) < 1e-9:
@@ -592,6 +605,7 @@ def parse(text, m, wear_comp=False):
 
             rb = rot_b if rot_b is not None else dict(st["rot"])
             if not any(k in w for k in "XYZ"):
+                _rot_only(st, rb)
                 st["rot"] = rb                           # 只转回转轴（刀具在机床 Z 原点）：定位
                 continue
             lin = [a["id"] for a in model["axes"] if a["type"] == "linear"]
@@ -622,6 +636,7 @@ def parse(text, m, wear_comp=False):
             if any(k in w for k in "XYZ"):
                 warns.append({"line": ln, "level": "error",
                               "text": "回转轴和直线轴同一段、没开刀尖跟随（G43.4），也没给这把刀的刀长和工件零点：非 RTCP 的五轴程序读不了"})
+            _rot_only(st, rot_b)
             st["rot"] = rot_b                            # 刀尖跟随外单写回转轴：定位（刀具在机床 Z 原点），不算走刀
             continue
         if (any(k in w for k in "XYZUW") or rot_b is not None) and not (lathe and 28 in g):
@@ -764,7 +779,7 @@ def parse(text, m, wear_comp=False):
     if wear_comp:
         warns += comp_rules(moves, st.get("rc"), lathe=lathe)
     return {"moves": moves, "tools": sorted(set(tools)), "tool_changes": tool_changes, "warnings": warns, "rpm_req": rpm_req,
-            "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0)}
+            "lathe": lathe, "dwell_s": st.get("dwell_s", 0.0), "rot_only_s": st.get("rot_only_s", 0.0)}
 
 
 def comp_rules(moves, rc_end, lathe=False) -> list:
@@ -914,6 +929,15 @@ def _rpm(mv, x_diam, m):
     return min(mv["rpm"], m["max_rpm"])
 
 
+def rot_rapid_s(ra, rb, m) -> float:
+    """回转轴快移用时（秒，ADR-0385）：各回转轴同时转，取最慢的——|Δ角| / 该轴快移速度（°/min，机床模型 axes[].rapid）。
+    机床没写这根轴的快移速度时不计（还是下限）"""
+    if not rb:
+        return 0.0
+    rap = {a["id"]: float(a["rapid"]) for a in (m.get("model") or {}).get("axes", []) if a["type"] == "rotary" and a.get("rapid")}
+    return 60.0 * max((abs(float(v) - float((ra or {}).get(k, 0.0))) / rap[k] for k, v in rb.items() if k in rap), default=0.0)
+
+
 def move_time(mv, m, lathe):
     """一段的时间（秒）。快移各轴同时走，取最慢的轴；切削按进给速度，每转进给按当时转速（G96 时随直径变）分段积分。
     车铣的铣削段（极坐标、圆柱插补）按工件坐标里的路程算：快移取最慢的直线轴，切削按每分进给（每转进给时乘主轴转速）"""
@@ -943,7 +967,10 @@ def move_time(mv, m, lathe):
         d = tuple(abs(b[i] - a[i]) for i in range(3))
     if mv["t"] == "rapid":
         rr = m["rapid"]
-        return 60.0 * max(d[0] / rr["x"], d[1] / rr.get("y", rr["x"]), d[2] / rr["z"])
+        t_lin = 60.0 * max(d[0] / rr["x"], d[1] / rr.get("y", rr["x"]), d[2] / rr["z"])
+        if mv.get("rot_b") is not None:            # 五轴快移（刀尖跟随 / 非 RTCP）：回转轴同时转，取较慢的（ADR-0385）
+            return max(t_lin, rot_rapid_s(mv.get("rot_a"), mv["rot_b"], m))
+        return t_lin
     L = math.sqrt(sum(v * v for v in d))
     if not mv["per_rev"]:
         return 60.0 * L / max(mv["f"], 1e-9)
@@ -1130,6 +1157,7 @@ def timing(parsed, m):
         mv["dt"] = t
     tc = len(parsed["tool_changes"]) * m["tool_change_s"]
     dw = float(parsed.get("dwell_s") or 0.0)         # G04、G82 / G89 孔底暂停（M49）
+    rap += float(parsed.get("rot_only_s") or 0.0)    # 只转回转轴的定位段（分度、非 RTCP 定位，ADR-0385）
     out = {"cut_s": cut, "rapid_s": rap, "tool_s": tc, "total_s": cut + rap + tc + dw, "cut_len_mm": Lc, "rapid_len_mm": Lr,
            "tool_changes": len(parsed["tool_changes"]), "time_model": model}
     if by_tool:

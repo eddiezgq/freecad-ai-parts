@@ -26,31 +26,21 @@ WORD = {"pass": "不会压坏", "fail": "会压坏", "unknown": "没有结论"}
 
 def _solid(step: str):
     """(solid(a, b)：线段全在零件里, chords(p, d)：过 p 沿 d 的直线落在零件里的各段)"""
-    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
-    from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
-    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
-    from OCP.TopAbs import TopAbs_IN
-
     from tools.fixture_m1 import extract_part_occ as X
-    cut = IntCurvesFace_ShapeIntersector()
+    from tools.fixture_m1.rays import Rays
     shape = X.load_step(step)
-    cut.Load(shape, 1e-4)
-    at = BRepClass3d_SolidClassifier(shape)
-
-    def inside(p) -> bool:
-        at.Perform(gp_Pnt(*p), 1e-4)
-        return at.State() == TopAbs_IN
+    at = Rays(shape)
+    inside = at.inside
 
     def solid(a, b) -> bool:
         d = [q - p for p, q in zip(a, b, strict=True)]
         n = sum(q * q for q in d) ** 0.5
-        cut.Perform(gp_Lin(gp_Pnt(*a), gp_Dir(*d)), 0.05, n - 0.05)      # 两头各让 0.05：点就在面上
-        return cut.NbPnt() == 0 and inside([(p + q) / 2 for p, q in zip(a, b, strict=True)])      # 没碰到面，中点又在零件里：一路都在里面
+        # 两头各让 0.05：点就在面上
+        return not at.line(a, [q / n for q in d], 0.05, n - 0.05) and inside([(p + q) / 2 for p, q in zip(a, b, strict=True)])      # 没碰到面，中点又在零件里：一路都在里面
 
     def chords(p, d) -> list[tuple[float, float]]:
-        cut.Perform(gp_Lin(gp_Pnt(*p), gp_Dir(*d)), -1e5, 1e5)
-        t: list[float] = []
-        for x in sorted(cut.WParameter(i + 1) for i in range(cut.NbPnt())):
+        n, t = math.hypot(*d), []
+        for x in at.line(p, [q / n for q in d], -1e5, 1e5):
             if not t or x - t[-1] > 1e-5:                       # 正好穿过两个面的交线：同一个点报两次
                 t.append(x)
         if len(t) % 2 == 0:                                     # 从外面进来，一进一出
