@@ -2226,6 +2226,9 @@ def regenerate_mill(op) -> None:
     hold = next((m["text"] for m in o["moves"] if m.get("t") == "comment" and str(m.get("text", "")).startswith("刀杆刀柄避让")), None)
     if hold and hold not in (op.Reason or ""):                # 三维开粗刀杆、刀柄挡着刀下不去（ADR-0262）
         op.Reason = (op.Reason or "") + "；" + hold
+    if op.OpKind == "chamfer":                                # 去毛刺有边段没倒（刀身会切进旁边的立壁，ADR-0392）：写进工序说明，重算时换掉旧的
+        part = next((m["text"] for m in o["moves"] if m.get("t") == "comment" and str(m.get("text", "")).startswith(cam_fc.DEBURR_SKIP)), "")
+        op.Reason = (op.Reason or "").split("；" + cam_fc.DEBURR_SKIP)[0] + ("；" + part if part else "")
 
 
 def stock_model(job):
@@ -2471,18 +2474,44 @@ def hole_frame(job, h: dict, z=None) -> dict:
     return {"origin": fr["origin"], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
 
 
-def _add_tilt_setup(job, fr: dict, fmt: str, what: str):
-    """fmt：标签格式（"倾斜面 {}（{}）" 或 "孔方向 {}（{}）"，翻译后填装夹号、点的面 / 方向）"""
+def finish_setup(job):
+    """五轴收尾工序（五轴联动、锐边去毛刺）放哪个装夹（ADR-0392）：没有倾斜面装夹时就是装夹 1；有的话，这些工序要等各个方向都铣完再做，
+    放在最后一组“五轴收尾”里——不倾斜、零件不重新装夹，只是排在所有定向后面。没有这一组就建"""
+    ss = setups(job)
+    if all(not getattr(x, "Frame", "") for x in ss):
+        return ss[0]
+    if _is_finish(ss, ss[-1]):
+        return ss[-1]
+    return _new_mill_setup(job, T("五轴收尾 {}（不重新装夹）").format(len(ss) + 1))
+
+
+def _is_finish(ss, s) -> bool:
+    """五轴收尾组：排在最后、不倾斜，前面有倾斜面装夹"""
+    return s == ss[-1] and not getattr(s, "Frame", "") and any(getattr(x, "Frame", "") for x in ss[:-1])
+
+
+def _new_mill_setup(job, label: str, frame: str = ""):
     doc = job.Document
     s = doc.addObject("App::DocumentObjectGroupPython", "WqCamSetup")
     SetupProxy(s)
     _attach_vp(s, SetupVP)
-    n = len(setups(job)) + 1
-    s.Side = str(n)
-    s.Label = T(fmt).format(n, what)
-    s.Frame = json.dumps(fr)
+    s.Side = str(len(setups(job)) + 1)
+    s.Label = label
+    s.Frame = frame
     job.addObject(s)
     doc.recompute()
+    return s
+
+
+def _add_tilt_setup(job, fr: dict, fmt: str, what: str):
+    """fmt：标签格式（"倾斜面 {}（{}）" 或 "孔方向 {}（{}）"，翻译后填装夹号、点的面 / 方向）。已有“五轴收尾”组时插在它前面（ADR-0392）"""
+    ss = setups(job)
+    last = ss[-1] if _is_finish(ss, ss[-1]) else None
+    s = _new_mill_setup(job, T(fmt).format(len(ss) + 1, what), json.dumps(fr))
+    if last is not None:
+        g = [o for o in job.Group if o != last]
+        job.Group = [*g, last]
+        job.Document.recompute()
     return s
 
 
@@ -2644,6 +2673,15 @@ def _open_floors(ps) -> tuple[list[str], list[str]]:
     return opened, blocked
 
 
+def _before_holes(setup, op) -> None:
+    """把刚加的面铣、型腔工序排到这个装夹的孔工序前面：先铣出平面再钻孔，钻头不从毛坯的斜面上起钻（ADR-0392）"""
+    g = list(setup.Group)
+    i = next((k for k, o in enumerate(g) if is_op(o) and o.OpKind in (*HOLE_SETUP_KINDS, "helix")), None)
+    if i is not None and i < g.index(op):
+        g.insert(i, g.pop(g.index(op)))
+        setup.Group = g
+
+
 @_undo_step("按斜面建装夹")
 def plane_setups(job) -> dict:
     """按斜面 / 侧面自动定向（ADR-0387，对标清单 C1，同 hyperMILL 3+2 自动定向、Fusion 按面定向）：零件上不朝上的平面按法向归组，
@@ -2712,6 +2750,7 @@ def plane_setups(job) -> dict:
             row = {**row, "title": f"{row['title']}（{s.Label}）"}
             op = _mill_op_from_plan(s, spec, row)
             op.Check = "待确认"
+            _before_holes(s, op)
             made_o.append(op)
             card.append({**row, "id": f"p{len(card) + 1}"})
     job.Document.recompute()
@@ -3836,7 +3875,7 @@ DRILL5_BREAK = 1.0      # 通孔钻透：钻尖锥全出孔底以后再多走的
 @_undo_step("五轴逐孔钻")
 def drill5_holes(job) -> dict:
     """五轴逐孔钻（ADR-0380，接 ADR-0379）：零件上所有孔（任意方向，cam_doc.all_holes）按直径各建一道五轴逐孔钻工序，
-    放在作业第一个装夹里。每个孔的进刀方向取机床够得着的开口里最朝上的；孔深从孔口中心量（孔口在斜面上时扣掉孔口边高低差的一半）：
+    放在装夹 1；有倾斜面装夹时放最后的“五轴收尾”组（finish_setup，ADR-0392）。每个孔的进刀方向取机床够得着的开口里最朝上的；孔深从孔口中心量（孔口在斜面上时扣掉孔口边高低差的一半）：
     通孔钻透（+ 钻尖锥高 + DRILL5_BREAK），盲孔钻到孔底。
     钻头按直径在刀具库里找（差 ≤ 0.01 mm）；找不到、够不着、两端不开口的孔写进说明。状态“待确认”。
     → {"ops": [工序], "notes": [说明]}"""
@@ -3881,7 +3920,7 @@ def drill5_holes(job) -> dict:
         cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
         mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
         vc, fr = mid(cc.get("vc_m_min")), mid(cc.get("f_mm_rev"))
-        s = setups(job)[0]
+        s = finish_setup(job)
         taken = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_)]
         same = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_) if o_.ToolId == t["id"]]
         op = new_op(s, "drill5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fr,
@@ -3943,9 +3982,12 @@ def _deburr5_tool_fits(t, w) -> bool:
     return float(t.get("tip_diameter_mm", 0.0)) / 2 / math.sin(al) + B5.EXTRA + 2 * w <= float(t["diameter_mm"]) / 2 / math.sin(al)
 
 
+DEBURR5_SKIP = "；有边段够不着或刀身会切进零件，没倒，要换小刀、翻面或手工倒"
+
+
 def regenerate_deburr5(op) -> None:
     """五轴去毛刺的刀路（ADR-0386）：点选的边（Geometry）→ cam_fc.deburr5_chains → analysis.cam.deburr5.moves；
-    安全球按作业毛坯外接球 + 10；转速 = 1000·vc / (π·D)（不超机床最高转速），进给 = fz × 刃数 × 转速；刀轴够不着的点报错"""
+    安全球按作业毛坯外接球 + 10；转速 = 1000·vc / (π·D)（不超机床最高转速），进给 = fz × 刃数 × 转速；刀轴够不着的那一段不倒，写进工序说明（ADR-0392）"""
     from analysis.cam import deburr5 as B5
     from analysis.cam import drill5 as D5
     from analysis.cam import tools as TL
@@ -3969,17 +4011,17 @@ def regenerate_deburr5(op) -> None:
     c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
     z_top = float(_js(job, "PartData", {}).get("z_top", 0.0))
     w = float(getattr(op, "DeburrWidth", 0.0) or 0.0) or cam_fc.DEBURR_WIDTH
+    mm = _machine_model(job)
+    skipped: list = []                                # 够不着、刀身会切进零件的点：那一段不倒，写进工序说明（ADR-0392）
     try:
         chains = cam_fc.deburr5_chains(job.Model.Shape, names, z_top)
         floor = float(cam_fc.exact_bbox(job.Model.Shape).ZMin) - z_top   # 零件底面（程序坐标）：刀刃不往下伸过它（碰夹具）
         mv = B5.moves(chains, w, float(t["tip_angle_deg"]) / 2, float(t.get("tip_diameter_mm", 0.0)) / 2, d, f, f / 3, c, R,
-                      floor_z=floor)
+                      floor_z=floor, reach=lambda ax: _reach_ok(mm, ax),
+                      clear=cam_fc.deburr_body(job.Model.Shape, z_top, t, w).ok, skipped=skipped)
     except (cam_fc.CamFcError, B5.Deburr5Error, D5.Drill5Error) as exc:
         raise CamObjError(f"{op.Label}：{exc}") from exc
-    mm = _machine_model(job)
-    bad = next((m for m in mv if m.get("t") == "feed" and not _reach_ok(mm, m["axis"])), None)
-    if bad is not None:
-        raise CamObjError(f"{op.Label}：刀轴 {_vec_text(bad['axis'])} 机床回转轴够不着")
+    op.Reason = op.Reason.split(DEBURR5_SKIP)[0] + (DEBURR5_SKIP if skipped else "")
     op.Moves = json.dumps(mv)
     op.Spindle = json.dumps({"rpm": round(rpm)})
 
@@ -3987,7 +4029,7 @@ def regenerate_deburr5(op) -> None:
 @_undo_step("五轴去毛刺")
 def deburr5_edges(job, width: float = 0.0) -> dict:
     """一键五轴去毛刺（ADR-0386）：三轴够不着的凸锐边（斜面、曲面、侧面、斜交的边，cam_fc.spatial_sharp_edges）全部倒钝，
-    放在作业第一个装夹里建一道“五轴去毛刺”工序。刀轴在边中点够不着的边写进说明、不编程。
+    建一道“五轴去毛刺”工序，放在 finish_setup 给的装夹里。刀轴够不着的边段写进说明、不倒，其余照倒（ADR-0392）。
     倒角刀取刀具库里倒得了的最小一把；状态“待确认”。→ {"ops": [工序], "notes": [说明]}"""
     from analysis.cam import deburr5 as B5
     from analysis.cam import tools as TL
@@ -4007,20 +4049,22 @@ def deburr5_edges(job, width: float = 0.0) -> dict:
     mm = _machine_model(job)
     half, r0, d = float(t["tip_angle_deg"]) / 2, float(t.get("tip_diameter_mm", 0.0)) / 2, float(t["diameter_mm"])
     edges, notes = [], []
-    for nm in cam_fc.spatial_sharp_edges(shape):
-        e = shape.getElement(nm)
-        u = (e.FirstParameter + e.LastParameter) / 2
-        p = e.valueAt(u)
-        f1, f2 = cam_fc._edge_faces(shape, e, nm)
-        n1, n2, tg = cam_fc._face_normal(f1, p), cam_fc._face_normal(f2, p), e.tangentAt(u)
+    z_top = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    body = cam_fc.deburr_body(shape, z_top, t, w)
+    for nm in cam_fc.spatial_sharp_edges(shape):       # 逐点看（ADR-0392）：够不着、刀身会切进零件的边段不倒
+        skipped: list = []
         try:
-            _C, a, _b = B5.pose([p.x, p.y, p.z], [tg.x, tg.y, tg.z], [n1.x, n1.y, n1.z], [n2.x, n2.y, n2.z], w, half, r0, d)
-        except B5.Deburr5Error as exc:
+            got = [x for ch in cam_fc.deburr5_chains(shape, [nm], z_top)
+                   for x in B5.chain_poses(ch, w, half, r0, d, reach=lambda ax: _reach_ok(mm, ax), clear=body.ok, skipped=skipped)]
+        except (B5.Deburr5Error, cam_fc.CamFcError) as exc:
             notes.append(f"未知：{nm}：{exc}，没编程")
             continue
-        if not _reach_ok(mm, a):
-            notes.append(f"未知：{nm}（刀轴 {_vec_text(a)}）机床回转轴够不着，要翻面装夹，没编程")
+        why = "刀身会切进旁边的零件" if any(x[1] == "hit" for x in skipped) else "刀轴朝下或机床回转轴够不着"
+        if sum(x is not None for x in got) < 2:
+            notes.append(f"未知：{nm} {why}，没编程，要换小刀、翻面或手工倒")
             continue
+        if skipped:
+            notes.append(f"未知：{nm} 有 {100 * len(skipped) / len(got):.0f}% 的长度没倒：{why}，要换小刀、翻面或手工倒")
         edges.append(nm)
     if not edges:
         raise CamObjError("零件上没有五轴够得着、三轴够不着的锐边" + (f"（{len(notes)} 条够不着）" if notes else ""))
@@ -4029,7 +4073,7 @@ def deburr5_edges(job, width: float = 0.0) -> dict:
     vc, fz = mid(cc.get("vc_m_min")), mid(cc.get("fz_mm"))
     if not fz and mid(cc.get("f_mm_rev")):           # 倒角刀样本多给每转进给：按刃数折成每齿
         fz = mid(cc.get("f_mm_rev")) / float(t.get("flutes") or 2)
-    s = setups(job)[0]
+    s = finish_setup(job)
     taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
     same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
     op = new_op(s, "deburr5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fz,
@@ -4384,6 +4428,36 @@ def path_colors(op) -> list:
 
 
 # ---------------------------------------------------------------- 起草
+def _curved_note(job, rotary: bool) -> list[str]:
+    """起草不编曲面：把朝外鼓的曲面（大圆角、球面、自由曲面；竖直圆柱是外轮廓，不算）写进说明，指给用哪个按钮（ADR-0392）"""
+    names = []
+    for i, f in enumerate(job.Model.Shape.Faces):
+        kind = type(f.Surface).__name__
+        if kind in ("Plane", "Cone"):                   # 平面归面铣 / 型腔，圆锥归倒角
+            continue
+        if kind == "Cylinder" and abs(f.Surface.Axis.z) > 1 - 1e-6:
+            continue
+        u0, u1, v0, v1 = f.ParameterRange
+        u, v = (u0 + u1) / 2, (v0 + v1) / 2
+        n = f.normalAt(u, v)                            # 朝外的法向（normalAt 已按面的朝向）
+        if n.z < -1e-6 or not _bulges(f, u, v, n):
+            continue
+        names.append(f"Face{i + 1}")
+    if not names:
+        return []
+    how = "“五轴曲面精加工（球头刀）”或三维曲面工序" if rotary else "三维曲面工序"
+    return [f"未知：{'、'.join(names)} 是曲面，起草没编程：点这个面，加{how}"]
+
+
+def _bulges(f, u: float, v: float, n) -> bool:
+    """曲面在 (u, v) 处朝外鼓（凸）：沿面往旁边走，点落到切平面里侧"""
+    p = f.valueAt(u, v)
+    u0, u1, v0, v1 = f.ParameterRange
+    du, dv = (u1 - u0) / 20, (v1 - v0) / 20
+    h = [(f.valueAt(u + a * du, v + b * dv) - p).dot(n) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    return min(h) < -1e-7 and max(h) < 1e-7
+
+
 @_undo_step("AI 起草工序")
 def draft(job, client=None, note: str = "") -> dict:
     """起草：在每个装夹下建草稿工序（已有的工序先删掉）。返回 cam_process 的草稿（工艺卡用）"""
@@ -4460,6 +4534,7 @@ def draft(job, client=None, note: str = "") -> dict:
         ps_ = plane_setups(job)                      # 斜面面铣、侧面 / 斜面上的型腔（ADR-0387）
         notes += ps_["notes"]
         card += ps_["card"]
+    notes += _curved_note(job, tilt_ok)
     doc.recompute()
     d = {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": card,
          "notes": notes, "by": "规则（没有用 AI）", "source_kind": "rule", "explanation": "", "iso_group": S.iso_group(job.Kienzle),

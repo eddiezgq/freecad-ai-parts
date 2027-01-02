@@ -2869,7 +2869,8 @@ class DeburrCommand(HoleSetupsCommand):
         jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
         if not jobs:
             raise CO.CamObjError("先给这个零件建铣削作业，再去毛刺")
-        return CO.deburr_sharp_edges(CO.setups(jobs[0])[0])
+        with CO.undoable(FreeCAD.ActiveDocument, "锐边去毛刺"):   # 建收尾组和加工序是同一步：出错一起撤
+            return CO.deburr_sharp_edges(CO.finish_setup(jobs[0]))
 
     def Activated(self):
         from PySide import QtWidgets
@@ -2883,7 +2884,15 @@ class DeburrCommand(HoleSetupsCommand):
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
-        QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("建了工序：{}").format(op.Label))
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("建了工序：{}").format(op.Label) + _deburr_left(op))
+
+
+def _deburr_left(op) -> str:
+    """去毛刺有边段没倒：提示里加一句（ADR-0392）"""
+    from freecad_addon.fc import cam_fc
+
+    left = (op.Reason or "").partition("；" + cam_fc.DEBURR_SKIP)[2]
+    return "\n" + T("有边段没倒：刀身会切进旁边的零件，要换小刀或手工倒（见工序说明）") if left else ""
 
 
 class RestSetupsCommand(HoleSetupsCommand):
@@ -2997,7 +3006,8 @@ class FiveOpCommand:
         jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind != "turn"]
         if not jobs:
             raise CO.CamObjError("先给这个零件建铣削作业（机床选五轴加工中心），再点它上面的面或边")
-        return CO.add_five_op(CO.setups(jobs[0])[0], self.kind, list(subs))
+        with CO.undoable(FreeCAD.ActiveDocument, "添加工序"):     # 建收尾组和加工序是同一步：出错一起撤
+            return CO.add_five_op(CO.finish_setup(jobs[0]), self.kind, list(subs))
 
     def Activated(self):
         from PySide import QtWidgets

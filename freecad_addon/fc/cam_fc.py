@@ -338,7 +338,10 @@ def deburr5_edge_ok(shape, nm) -> None:
         raise CamFcError(f"五轴去毛刺：{nm} 两边的面几乎相切，不是锐边")
     b = n1 + n2
     b.normalize()
-    if shape.isInside(p + b * 0.02, 1e-7, True) or not shape.isInside(p - b * 0.02, 1e-7, True):
+    c = n1 - n2                                   # 凸边两侧（n1 − n2、n2 − n1）都在料外，凹边都在料里；只看法向之和分不出凹边（槽底、盲孔底，ADR-0392）
+    c.normalize()
+    if shape.isInside(p + b * 0.02, 1e-7, True) or not shape.isInside(p - b * 0.02, 1e-7, True) \
+            or shape.isInside(p + c * 0.02, 1e-7, True) or shape.isInside(p - c * 0.02, 1e-7, True):
         raise CamFcError(f"五轴去毛刺：{nm} 是凹边，不是锐边")
 
 
@@ -402,12 +405,31 @@ def deburr5_chains(shape, names, top: float, step: float = DEBURR5_STEP) -> list
     return chains
 
 
+DEBURR_TESS = 0.02       # 查刀身碰零件用的网格弦高（mm）
+DEBURR_SKIP = "去毛刺没倒全"      # 这句开头的注释：有边段没倒，工序说明里也写（regenerate_mill）
+
+
+def deburr_body(shape, top: float, tool: dict, width: float):
+    """倒角刀刀身对零件的碰撞检查（ADR-0392）；top：程序 Z0 在零件坐标里的高度"""
+    import numpy as np
+
+    from analysis.cam import deburr_clear as DC
+
+    v, fc = shape.tessellate(DEBURR_TESS)
+    tris = np.array([[p.x, p.y, p.z - top] for p in v])[np.array(fc)]
+    return DC.Body(tris, width, float(tool["tip_angle_deg"]) / 2, float(tool.get("tip_diameter_mm", 0.0)) / 2, float(tool["diameter_mm"]),
+                   DC.body_length(tool))
+
+
 def deburr_moves(shape, names, tool: dict, width: float, f: float, f_plunge: float, safe: float = 5.0, seg: float = ARC_SAG) -> list[dict]:
     """去毛刺（ADR-0382，对标清单 A9）：点选的锐边（水平、上平下直的凸边，任意高度、开口或封闭的链）用倒角刀倒 width 宽。
     倒角刀半锥角 α：平面上倒 width，壁上倒 width / tanα；刀尖低于倒角底边 CHAMFER_EXTRA，XY 从边往壁外偏 r0 + CHAMFER_EXTRA·tanα
     （与 chamfer_moves 同一个关系：锥面正好贴着这条假想倒角面）。链按 Part.sortEdges 连，开口的链用 makeOffset2D 的开口偏置，
-    偏哪边按壁朝外的法向定。程序坐标 Z0 在零件顶面"""
+    偏哪边按壁朝外的法向定。程序坐标 Z0 在零件顶面。
+    刀身会切进零件的那一段（锐边旁边有立壁，ADR-0392）不倒、刀路在那里断开，并加一句 DEBURR_SKIP 开头的注释；全都倒不了报错"""
     import Part
+
+    from analysis.cam import deburr_clear as DC
 
     if width <= 0:
         raise CamFcError("去毛刺：倒角宽要大于 0")
@@ -420,6 +442,8 @@ def deburr_moves(shape, names, tool: dict, width: float, f: float, f_plunge: flo
     info = {i["name"]: i for i in deburr_edges_info(shape, names)}
     off = r0 + CHAMFER_EXTRA * math.tan(half)
     mv = [{"t": "comment", "text": f"去毛刺：倒角刀 {tool['tip_angle_deg']:g}°，倒 {width:g} 宽"}]
+    body = deburr_body(shape, top, tool, width)
+    total = bad = 0.0
     for edges in Part.sortEdges([i["edge"] for i in info.values()]):
         zs = {round(e.BoundBox.ZMin, 6) for e in edges}
         if len(zs) != 1:
@@ -450,11 +474,23 @@ def deburr_moves(shape, names, tool: dict, width: float, f: float, f_plunge: flo
         if ow.isClosed() and (pts[0] - pts[-1]).Length > 1e-6:
             pts.append(pts[0])
         z = zs.pop() - top - wv - CHAMFER_EXTRA
-        p0 = pts[0]
-        mv += [{"t": "rapid", "x": p0.x, "y": p0.y, "z": safe}, {"t": "rapid", "x": p0.x, "y": p0.y, "z": z + wv + CHAMFER_EXTRA + 2.0},
-               {"t": "feed", "x": p0.x, "y": p0.y, "z": z, "f": f_plunge}]
-        mv += [{"t": "feed", "x": q.x, "y": q.y, "z": z, "f": f} for q in pts[1:]]
-        mv += [{"t": "rapid", "x": pts[-1].x, "y": pts[-1].y, "z": safe}]
+        fine = [pts[0]]                            # 直线段只有两个端点：按 1 mm 加密了逐点查
+        for a_, b_ in itertools.pairwise(pts):
+            n_ = max(1, math.ceil((b_ - a_).Length / DEBURR5_STEP))
+            fine += [a_ + (b_ - a_) * (k / n_) for k in range(1, n_ + 1)]
+        flags = [body.ok((q.x, q.y, z), (0.0, 0.0, 1.0)) for q in fine]
+        total += len(fine)
+        bad += len(fine) - sum(flags)
+        for run in ([pts] if all(flags) else [fine[i:j + 1] for i, j in DC.runs(flags)]):
+            p0 = run[0]
+            mv += [{"t": "rapid", "x": p0.x, "y": p0.y, "z": safe}, {"t": "rapid", "x": p0.x, "y": p0.y, "z": z + wv + CHAMFER_EXTRA + 2.0},
+                   {"t": "feed", "x": p0.x, "y": p0.y, "z": z, "f": f_plunge}]
+            mv += [{"t": "feed", "x": q.x, "y": q.y, "z": z, "f": f} for q in run[1:]]
+            mv += [{"t": "rapid", "x": run[-1].x, "y": run[-1].y, "z": safe}]
+    if not any(m["t"] == "feed" for m in mv):
+        raise CamFcError("去毛刺：刀身会切进锐边旁边的立壁，一段也倒不了：换小一点的倒角刀")
+    if bad:
+        mv.insert(1, {"t": "comment", "text": f"{DEBURR_SKIP}：{100 * bad / total:.0f}% 的长度刀身会切进旁边的零件，要换小刀或手工倒"})
     return mv
 
 
