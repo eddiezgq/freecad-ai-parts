@@ -2556,6 +2556,99 @@
       "note": "ADR-0260 S35"
     },
     {
+      "id": "bolt_seat",
+      "title": "锁紧座：一块圆底，照零件的孔位立凸台，凸台顶面托零件、中间攻丝",
+      "kind": "locating_plate",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "每个螺钉孔下面一个凸台，半径 = 垫圈半径 + 2–6 mm（下面让得开就取大的）；圆底盖住凸台、装底板的螺钉，外边留 4 mm；厚不小于 1.2 倍锁紧螺钉直径 + 5 mm，也不小于底板螺钉沉头要的厚（half_seat R4）；凸台太高太细、各孔又在一个圆上的，连成一圈墙；零件上是螺纹孔的，凸台钻过孔，螺钉头沉进圆底背面，头下面留 1 倍直径的料",
+          "reason": "零件在凸台和垫圈之间直上直下受压；螺纹旋合不少于 1.0d"
+        },
+        {
+          "id": "R2",
+          "text": "用钢，车铣成一件；定位销压进圆底，中心孔的凸台和圆底一体；凸台按滑动极限的横向力核弯曲",
+          "reason": "横向力大到滑动为止，凸台先不屈服"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S41。车间常用的孔位底板"
+    },
+    {
+      "id": "hole_screw",
+      "title": "穿过零件自己的孔的锁紧螺钉（ISO 4762，8.8 级）和平垫圈（ISO 7089）",
+      "kind": "clamping_screw",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_need"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外径取垫圈（不用垫圈的取螺钉头），高 = 头高 + 垫圈厚，尺寸照规则表 scheme-bolt 的 fasteners",
+          "reason": "标准件"
+        },
+        {
+          "id": "R2",
+          "text": "钢，8.8 级；上油装",
+          "reason": "预紧力按 B 级摩擦算"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S41。标准件，不用做"
+    },
+    {
       "id": "form_seat",
       "title": "仿形座：照零件下表面铣窝的一块钢座，零件沉进去，螺钉装在按零件开孔的底板上",
       "kind": "locating_plate",
