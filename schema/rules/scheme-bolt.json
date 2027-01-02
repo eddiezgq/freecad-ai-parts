@@ -1,0 +1,431 @@
+{
+  "table": "scheme-bolt",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S41（2027-01-01）：由 Claude 起草，螺钉、垫圈的尺寸和保证载荷有来源，其余的数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "车间常用做法：专用底板按零件的孔位攻丝，螺钉穿过零件自己的孔锁紧，两根销定位"
+    },
+    {
+      "id": "optimas-iso898",
+      "title": "Optimas 技术资料（EN ISO 898-1）：8.8 级粗牙保证载荷 M4 5 100、M5 8 230、M6 11 600、M8 21 200、M10 33 700、M12 48 900、M16 91 000 N",
+      "url": "https://optimas.com/technical-resources/iso-metric-thread-proof-loads/",
+      "note": "2027-01-01 查；热镀锌螺栓、钢结构螺栓另有值，本表不用"
+    },
+    {
+      "id": "misumi-iso4762",
+      "title": "MISUMI 内六角圆柱头螺钉尺寸表（按 ISO）：螺距、头径最大、头高最大",
+      "url": "https://blog.misumiusa.com/metric-socket-head-cap-screws-dimensions/",
+      "note": "二手来源，2027-01-01 查；M4–M8 的头径和 ISO 4762:1997 公开样页一致"
+    },
+    {
+      "id": "westfield-iso7089",
+      "title": "Westfield Fasteners：ISO 7089 平垫圈尺寸表（外径名义、最小，厚名义）",
+      "url": "https://westfieldfasteners.co.uk/Standards/Washer_ISO7089_M.html",
+      "note": "二手来源，2027-01-01 查；200 HV 配到 8.8 级"
+    },
+    {
+      "id": "iso273-clearance-holes",
+      "title": "规则表 iso273-clearance-holes 的精装配一栏",
+      "note": "螺钉穿得过去的最小孔"
+    },
+    {
+      "id": "misumi-tap-chart",
+      "title": "MISUMI 螺纹底孔表：细牙螺距（M14×1.5、M14×1.25 等）",
+      "url": "https://us.misumi-ec.com/blog/tap-size-chart/",
+      "note": "2027-01-01 查"
+    },
+    {
+      "id": "hpa-tapping",
+      "title": "HPA 攻丝手册的底孔表：M8×1 7.0、M10×1 9.0、M10×1.25 8.8、M12×1.25 10.8、M12×1.5 10.5",
+      "url": "https://www.hpacademy.com/assets/Course-Content/Fabrication-Fundamentals/86e874e458/HPA-Fab_Tapping-Guide.pdf",
+      "note": "2027-01-01 查"
+    },
+    {
+      "id": "iso261-minor",
+      "title": "ISO 261/724：内螺纹小径 = d − 1.0825P，底孔约等于 d − P",
+      "url": "https://en.wikipedia.org/wiki/ISO_metric_screw_thread",
+      "note": "2027-01-01 查"
+    },
+    {
+      "id": "jcfasteners-iso7089",
+      "title": "J C Fasteners：ISO 7089 平垫圈尺寸表，M14 外径 27.48–28、厚 2.3–2.7",
+      "url": "https://www.jcfasteners.com/wp-content/uploads/ISO-7089-Plain-Washer-B6iD02-SS316.pdf",
+      "note": "2027-01-01 查；M14 的螺钉头、保证载荷同 fixture-families 的 misumi-iso4762、bossard-f004"
+    },
+    {
+      "id": "bossard-f040",
+      "title": "Bossard 技术资料 F.045（VDI 2230）：螺钉头下许用压强，1986 版 St37 260 MPa；2015 版 S235 490 MPa，不许有压痕时最多取七成",
+      "url": "https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-040-en.pdf",
+      "note": "2027-01-01 查"
+    }
+  ],
+  "when": "零件自己有三个以上同规格、同一层的竖直孔（光孔或螺纹孔），别的夹法夹不住时用",
+  "entries": [
+    {
+      "id": "bolt-P",
+      "name": "螺钉穿过零件自己的孔锁紧 + 另外两个孔插销定位",
+      "mode": "hole+face",
+      "case": "om_d07",
+      "locate": [
+        "孔口的底面落在凸台上（限三个自由度）",
+        "一圆一菱两根销插进另外两个孔（限三个自由度）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "借来锁螺钉的孔必须是光孔，不是螺纹孔；插销的两个孔、孔口的底面要先加工平：模型里看不出，要人确认。螺钉头占着的地方这次铣不到",
+      "exempt_dof": [],
+      "note": "锁紧座照孔位定做；螺钉、垫圈是标准件"
+    },
+    {
+      "id": "bolt-S",
+      "name": "螺钉穿过零件自己的孔锁紧 + 中心孔套凸台或外圆落止口定心",
+      "mode": "hole+face",
+      "case": "om_d07",
+      "locate": [
+        "孔口的底面落在凸台上（限三个自由度）",
+        "中心孔套凸台，或者外圆落进止口（限两个水平方向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "借来锁螺钉的孔必须是光孔，不是螺纹孔；中心孔必须是加工过的精孔，孔口的底面要先加工平：模型里看不出，要人确认。螺钉头占着的地方这次铣不到；零件绕中心孔转动不定位，靠螺钉孔的间隙大致对准",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "锁紧座照孔位定做；螺钉、垫圈是标准件"
+    },
+    {
+      "id": "bolt-U",
+      "name": "螺钉从背面拧进零件自己的螺纹孔，把零件拉在锁紧座上 + 中心孔套凸台或外圆落止口定心",
+      "mode": "hole+face",
+      "case": "om_d82",
+      "locate": [
+        "孔口的底面落在凸台上（限三个自由度）",
+        "中心孔套凸台，或者外圆落进止口（限两个水平方向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "借来的孔必须有螺纹：模型里看不出，螺纹大小是按孔径猜的，要人看图确认。力矩是按钢件算的，铝件的旋合不到 1.5 倍直径要另核、少拧。孔口的底面要先加工平，中心孔或外圆要是精加工面；零件绕中心转动不定位，靠螺钉孔大致对准",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "锁紧座照孔位定做；螺钉是标准件。零件先装到座上，再把座装上底板"
+    }
+  ],
+  "params": {
+    "holes_min": {
+      "value": 3,
+      "text": "同规格的孔至少几个",
+      "reason": "三处压紧才稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "screws": {
+      "value": [
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "text": "用几颗螺钉，从少到多试",
+      "reason": "少的装得快",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "level_mm": {
+      "value": 0.05,
+      "text": "一圈上的高度差多少以内算平",
+      "reason": "面要平",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_points": {
+      "value": 12,
+      "text": "孔口一圈查几个点",
+      "reason": "圆角、槽会缺一块",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "step_mm": {
+      "value": 4,
+      "text": "查空不空时半径每档差多少",
+      "reason": "同 scheme-arbor",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "seat_gap_mm": {
+      "value": 3,
+      "text": "零件最低处离锁紧座至少多高",
+      "reason": "铁屑、误差",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pillar_over_mm": {
+      "value": [
+        6,
+        4,
+        2,
+        0
+      ],
+      "text": "凸台半径比垫圈大多少，从大到小试",
+      "reason": "越粗越硬",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 3,
+      "text": "螺钉头四周多宽不放切削载荷",
+      "reason": "刀要让开",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_d_mm": {
+      "value": [
+        3,
+        20
+      ],
+      "text": "插销的孔直径范围",
+      "reason": "太细的销容易断，太粗的当中心孔用",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_into_mm": {
+      "value": 8,
+      "text": "销伸进孔最多多深",
+      "reason": "好装好拆",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_into_min_mm": {
+      "value": 1.5,
+      "text": "销伸进孔至少多深",
+      "reason": "2 mm 的薄板也要能用；再浅靠不住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_out_d": {
+      "value": 4,
+      "text": "销露在座外的长度最多几倍直径",
+      "reason": "细长的销会弯",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_apart_mm": {
+      "value": 15,
+      "text": "两根销至少相距多远",
+      "reason": "近了转角定不准",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "bore_d_mm": {
+      "value": [
+        8,
+        160
+      ],
+      "text": "中心孔的直径范围",
+      "reason": "套得上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_center_max_mm": {
+      "value": 5,
+      "text": "孔的轴线离重心多远以内才算中心孔",
+      "reason": "同 scheme-arbor",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "重心离螺钉围成的多边形边至少多远",
+      "reason": "同 scheme-bore",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "torque_min_share": {
+      "value": 0.4,
+      "text": "力矩最多降到几成",
+      "reason": "再松容易松脱；同 fixture-crush",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "allow_mpa": {
+      "value": 156,
+      "text": "凸台弯曲许用应力",
+      "reason": "同 scheme-clasp",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "friction": {
+      "value": 0.16,
+      "text": "算凸台弯曲用的摩擦系数",
+      "reason": "横向力最多到滑动为止；同 strap_clamp_force 的上端",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "groups_max": {
+      "value": 6,
+      "text": "每个朝向最多试几组孔",
+      "reason": "孔多的零件试不完",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的几倍就不再试别的摆法",
+      "reason": "同 scheme-axle",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_share": {
+      "value": 0.66,
+      "text": "一圈上至少几成碰得到",
+      "reason": "耳朵、凸缘边上的孔常缺一角；压应力按碰得到的算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "thread_tol_mm": {
+      "value": 0.06,
+      "text": "孔径和螺纹底孔、公称直径差多少以内算对得上",
+      "reason": "模型里的孔径是名义值",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "rim_into_mm": {
+      "value": 4,
+      "text": "外圆落进止口多深",
+      "reason": "好装好拆",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "bite_min_d": {
+      "value": 0.6,
+      "text": "零件上的螺纹至少吃进几倍直径",
+      "reason": "不到 1 倍的，力矩按长度比例减；再短不用",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "bearing_yield_ratio": {
+      "value": 1.1,
+      "text": "螺钉头下、孔壁上的压强不超过屈服强度的几倍",
+      "reason": "VDI 2230（1986 版）对 St37 取 260 MPa，是 235 的 1.1 倍；2015 版 S235 取 490，不许留印时最多七成即 343。取最严的",
+      "tier": "文献值",
+      "verified": false
+    }
+  },
+  "fasteners": [
+    {
+      "d_mm": 4,
+      "pitch_mm": 0.7,
+      "head_d_mm": 7,
+      "head_h_mm": 4,
+      "proof_n": 5100,
+      "washer_d_min_mm": 8.64,
+      "washer_d_mm": 9,
+      "washer_h_mm": 0.8,
+      "fine_pitch_mm": []
+    },
+    {
+      "d_mm": 5,
+      "pitch_mm": 0.8,
+      "head_d_mm": 8.5,
+      "head_h_mm": 5,
+      "proof_n": 8230,
+      "washer_d_min_mm": 9.64,
+      "washer_d_mm": 10,
+      "washer_h_mm": 1,
+      "fine_pitch_mm": []
+    },
+    {
+      "d_mm": 6,
+      "pitch_mm": 1,
+      "head_d_mm": 10,
+      "head_h_mm": 6,
+      "proof_n": 11600,
+      "washer_d_min_mm": 11.57,
+      "washer_d_mm": 12,
+      "washer_h_mm": 1.6,
+      "fine_pitch_mm": []
+    },
+    {
+      "d_mm": 8,
+      "pitch_mm": 1.25,
+      "head_d_mm": 13,
+      "head_h_mm": 8,
+      "proof_n": 21200,
+      "washer_d_min_mm": 15.57,
+      "washer_d_mm": 16,
+      "washer_h_mm": 1.6,
+      "fine_pitch_mm": [
+        1
+      ]
+    },
+    {
+      "d_mm": 10,
+      "pitch_mm": 1.5,
+      "head_d_mm": 16,
+      "head_h_mm": 10,
+      "proof_n": 33700,
+      "washer_d_min_mm": 19.48,
+      "washer_d_mm": 20,
+      "washer_h_mm": 2,
+      "fine_pitch_mm": [
+        1.25,
+        1
+      ]
+    },
+    {
+      "d_mm": 12,
+      "pitch_mm": 1.75,
+      "head_d_mm": 18,
+      "head_h_mm": 12,
+      "proof_n": 48900,
+      "washer_d_min_mm": 23.48,
+      "washer_d_mm": 24,
+      "washer_h_mm": 2.5,
+      "fine_pitch_mm": [
+        1.5,
+        1.25
+      ]
+    },
+    {
+      "d_mm": 14,
+      "pitch_mm": 2,
+      "head_d_mm": 21,
+      "head_h_mm": 14,
+      "proof_n": 66700,
+      "washer_d_min_mm": 27.48,
+      "washer_d_mm": 28,
+      "washer_h_mm": 2.5,
+      "fine_pitch_mm": [
+        1.5,
+        1.25
+      ]
+    },
+    {
+      "d_mm": 16,
+      "pitch_mm": 2,
+      "head_d_mm": 24,
+      "head_h_mm": 16,
+      "proof_n": 91000,
+      "washer_d_min_mm": 29.48,
+      "washer_d_mm": 30,
+      "washer_h_mm": 3,
+      "fine_pitch_mm": [
+        1.5
+      ]
+    }
+  ]
+}

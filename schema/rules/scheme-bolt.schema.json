@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/scheme-bolt.schema.json",
+  "title": "scheme-bolt",
+  "description": "ADR-0260 S41：螺钉穿过零件自己的孔锁紧的方案模板。代码按 id 和参数名实现，测试核对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "when",
+    "entries",
+    "params",
+    "fasteners"
+  ],
+  "properties": {
+    "table": {
+      "const": "scheme-bolt"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "when": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "case",
+          "locate",
+          "source",
+          "verified",
+          "condition",
+          "note",
+          "exempt_dof"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^bolt-[0-9A-Z]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "const": "hole+face"
+          },
+          "case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locate": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exempt_dof": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dof",
+                "name",
+                "reason",
+                "unless"
+              ],
+              "properties": {
+                "dof": {
+                  "enum": [
+                    "rot_about_axis"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unless": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holes_min",
+        "screws",
+        "level_mm",
+        "ring_points",
+        "step_mm",
+        "seat_gap_mm",
+        "pillar_over_mm",
+        "edge_mm",
+        "pin_d_mm",
+        "pin_into_mm",
+        "pin_into_min_mm",
+        "pin_out_d",
+        "pin_apart_mm",
+        "bore_d_mm",
+        "hole_center_max_mm",
+        "cog_margin_mm",
+        "torque_min_share",
+        "allow_mpa",
+        "friction",
+        "groups_max",
+        "stop_margin",
+        "ring_share",
+        "thread_tol_mm",
+        "rim_into_mm",
+        "bite_min_d",
+        "bearing_yield_ratio"
+      ],
+      "properties": {
+        "holes_min": {
+          "$ref": "#/$defs/param"
+        },
+        "screws": {
+          "$ref": "#/$defs/param"
+        },
+        "level_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "ring_points": {
+          "$ref": "#/$defs/param"
+        },
+        "step_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "seat_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pillar_over_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "edge_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_d_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_into_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_into_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_out_d": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_apart_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "bore_d_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "hole_center_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "cog_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "torque_min_share": {
+          "$ref": "#/$defs/param"
+        },
+        "allow_mpa": {
+          "$ref": "#/$defs/param"
+        },
+        "friction": {
+          "$ref": "#/$defs/param"
+        },
+        "groups_max": {
+          "$ref": "#/$defs/param"
+        },
+        "stop_margin": {
+          "$ref": "#/$defs/param"
+        },
+        "ring_share": {
+          "$ref": "#/$defs/param"
+        },
+        "thread_tol_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "rim_into_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "bite_min_d": {
+          "$ref": "#/$defs/param"
+        },
+        "bearing_yield_ratio": {
+          "$ref": "#/$defs/param"
+        }
+      }
+    },
+    "fasteners": {
+      "type": "array",
+      "minItems": 1,
+      "description": "内六角圆柱头螺钉（ISO 4762，8.8 级）和平垫圈（ISO 7089）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "d_mm",
+          "pitch_mm",
+          "head_d_mm",
+          "head_h_mm",
+          "proof_n",
+          "washer_d_min_mm",
+          "washer_d_mm",
+          "washer_h_mm",
+          "fine_pitch_mm"
+        ],
+        "properties": {
+          "d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "pitch_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "head_d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "head_h_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "proof_n": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "washer_d_min_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "washer_d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "washer_h_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fine_pitch_mm": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "description": "常用的细牙螺距"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean",
+            "array"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值",
+            "文献值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值",
+            "文献值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -208,7 +208,8 @@
                 "soft",
                 "clasp",
                 "arbor",
-                "pocket"
+                "pocket",
+                "bolt"
               ]
             },
             "description": "这个案例上行得通的模板"
@@ -255,7 +256,8 @@
               "soft",
               "clasp",
               "arbor",
-              "pocket"
+              "pocket",
+              "bolt"
             ],
             "description": "端面加圆柱、横放的轴、半圆座托轴、一面两销、一孔一面、四点等高支承、压在厚实处、平口钳、三爪卡盘、软钳口"
           },
@@ -374,7 +376,8 @@
               "soft",
               "clasp",
               "arbor",
-              "pocket"
+              "pocket",
+              "bolt"
             ],
             "description": "端面加圆柱、横放的轴、半圆座托轴、一面两销、一孔一面、四点等高支承、压在厚实处、平口钳、三爪卡盘、软钳口"
           },
