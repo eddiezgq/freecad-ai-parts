@@ -14,7 +14,8 @@
     "when",
     "entries",
     "params",
-    "fasteners"
+    "fasteners",
+    "posts"
   ],
   "properties": {
     "table": {
@@ -189,7 +190,22 @@
         "thread_tol_mm",
         "rim_into_mm",
         "bite_min_d",
-        "bearing_yield_ratio"
+        "bearing_yield_ratio",
+        "steady_tries",
+        "steady_seat_mm",
+        "posts",
+        "band_mm",
+        "band_min_mm",
+        "band_high",
+        "cutter_gap_mm",
+        "bore_land_mm",
+        "post_far_mm",
+        "sway_mm",
+        "sway_over",
+        "steel_e_mpa",
+        "band_share",
+        "under_head_mm",
+        "post_friction"
       ],
       "properties": {
         "holes_min": {
@@ -269,6 +285,51 @@
         },
         "bearing_yield_ratio": {
           "$ref": "#/$defs/param"
+        },
+        "steady_tries": {
+          "$ref": "#/$defs/param"
+        },
+        "steady_seat_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "posts": {
+          "$ref": "#/$defs/param"
+        },
+        "band_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "band_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "band_high": {
+          "$ref": "#/$defs/param"
+        },
+        "cutter_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "bore_land_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "post_far_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "sway_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "sway_over": {
+          "$ref": "#/$defs/param"
+        },
+        "steel_e_mpa": {
+          "$ref": "#/$defs/param"
+        },
+        "band_share": {
+          "$ref": "#/$defs/param"
+        },
+        "under_head_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "post_friction": {
+          "$ref": "#/$defs/param"
         }
       }
     },
@@ -330,6 +391,34 @@
               "exclusiveMinimum": 0
             },
             "description": "常用的细牙螺距"
+          }
+        }
+      }
+    },
+    "posts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "扶正架的立柱：直径、柱底螺柱、柱顶螺钉",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "d_mm",
+          "foot_d_mm",
+          "top_d_mm"
+        ],
+        "properties": {
+          "d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "foot_d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "top_d_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
           }
         }
       }
