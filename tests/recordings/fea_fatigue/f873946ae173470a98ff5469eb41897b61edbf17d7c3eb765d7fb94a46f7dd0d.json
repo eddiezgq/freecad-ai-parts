@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "f873946ae173470a98ff5469eb41897b61edbf17d7c3eb765d7fb94a46f7dd0d",
+  "response": {
+    "id": "61236edb-e050-4142-a6a9-6cc7da9163f3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "100 times per day",
+            "value": 100
+          },
+          "max": {
+            "how": "full",
+            "quote": "Full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Full load 100 times per day",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load",
+          "quote": "Full load 100 times per day"
+        }
+      ],
+      "life": {
+        "quote": "for 8 years",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "five days a week",
+          "value": 5
+        },
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

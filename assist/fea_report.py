@@ -635,6 +635,35 @@ def checklist(study: dict, result: dict) -> list[dict]:
 # ---------------------------------------------------------------- 图
 
 
+def _plot_cycles(d: list[dict], path: Path) -> bool:
+    """最危险点的循环分布（细则-F25）：每档应力幅值每遍的次数（对数）、占总损伤的比例"""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+    x = [b["sigma_a_mpa"] for b in d]
+    w = max(x) / 24 * 0.85
+    fig, (left, right) = plt.subplots(1, 2, figsize=(6.4, 2.9), dpi=150)
+    left.bar(x, [b["cycles"] for b in d], width=w, color="#2a78d6")
+    left.set_yscale("log")
+    left.set_ylabel("cycles per repeat")
+    right.bar(x, [100 * b["damage_share"] for b in d], width=w, color="#2a78d6")
+    right.set_ylabel("share of damage (%)")
+    for ax in (left, right):
+        ax.set_xlim(0, max(x) + w)
+        ax.set_xlabel("elastic stress amplitude (MPa)")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", color="#e5e4e0", linewidth=0.6)
+        ax.set_axisbelow(True)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return True
+
+
 def _plot(surface: dict, field: str, label: str, path: Path, mark: list | None = None) -> bool:
     try:
         import matplotlib
@@ -1018,6 +1047,39 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
              "；".join(f"{c} × {L.num('study', f'/steps/{i}/stages/{k}/factors/{_esc(c)}')}" for c in x["factors"]) or "没有外载",
              *([L.num("study", f"/steps/{i}/stages/{k}/displacement_factor") if "displacement_factor" in x else "1"] if move else [])]
             for k, x in enumerate(s["stages"])])
+
+    def fatigue_details(fa, fb):
+        """变幅与应变寿命（细则-F25）：载荷块、寿命范围、循环分布、提醒"""
+        h_ = (study.get("fatigue") or {}).get("history") or {}
+        sb = "/fatigue/history"
+        if h_.get("blocks"):
+            p(f"载荷块，乘在工况 {L.txt('study', sb + '/case')} 上，系数是总量：")
+            table(["级", "名称", "最大系数", "最小系数", "每遍次数"], [
+                [str(k + 1), L.txt("study", f"{sb}/blocks/{k}/name") if x.get("name") else "—", *(L.num("study", f"{sb}/blocks/{k}/{q}") for q in ("max", "min", "cycles"))]
+                for k, x in enumerate(h_["blocks"])])
+        elif h_.get("channels"):
+            p((f"逐点历程，来自 {L.txt('study', sb + '/source')}。" if h_.get("source") else "逐点历程。") + "各工况同步叠加：")
+            table(["工况", "点数", "最大系数", "最小系数"], [[L.txt("study", f"{sb}/channels/{k}/case"), L.num("result", fb + "/history/points") if fa.get("history") else "—",
+                                                       *(L.num("study", f"{sb}/channels/{k}/points/{x['points'].index(q(x['points']))}") for q in (max, min))]
+                                                      for k, x in enumerate(h_["channels"])])
+        if fa.get("loading") == "history" and fa.get("history"):
+            tot = fa["history"].get("life_total_cycles")
+            p(f"每遍 {L.num('result', fb + '/history/cycles_per_repeat')} 个循环（雨流计数，把历程当作首尾相接反复出现）；"
+              f"整个寿命共 {L.num('result', fb + '/history/life_total_cycles') if tot is not None else '无限'} 个循环。")
+        life = (fa.get("range") or {}).get("life")
+        if life:
+            lb, one = fb + "/range/life", "遍" if fa.get("loading") == "history" else "次"
+            p(f"寿命按四种公认的做法各算一遍（单位：{one}）。结论按 Neuber 和所选的平均应力修正（{'SWT' if fa['range']['mean_stress'] == 'swt' else 'Morrow'}）；"
+              "Glinka 能量法算出的局部应变较小、寿命较长，用来看范围：")
+            cell = lambda k: L.num("result", f"{lb}/{k}") if life.get(k) is not None else "无限"
+            table(["局部应力应变", "平均应力：Morrow", "平均应力：SWT"], [[n_, cell(f"{k}_morrow"), cell(f"{k}_swt")] for k, n_ in (("neuber", "Neuber（偏保守）"), ("glinka", "Glinka 能量法"))])
+        if fa.get("distribution"):
+            img = tmp / "fatigue-cycles.png"
+            if _plot_cycles(fa["distribution"], img):
+                doc.add_picture(str(img), width=Cm(14))
+                p("图：最危险点每遍历程的循环分布——左：各档弹性应力幅值的次数（对数坐标）；右：各档占总损伤的比例")
+        for k in range(len(fa.get("notes") or [])):
+            p(L.txt("result", f"{fb}/notes/{k}", True))
 
     def mesh_notes(s, b):
         """网格怎么划的（细则-F5）：扫掠六面体 / 不能扫掠的原因、按壁厚细分、局部改直边、没细分的小圆角、坏单元位置"""
@@ -1590,11 +1652,12 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     if d.get("fatigue"):                                  # 细则-F11 决定 6：疲劳一节
         fa, fb = d["fatigue"], "/data/fatigue"
         h("疲劳", 2)
-        meth = {"stress_life": "应力寿命（S-N、Goodman、Miner）", "strain_life": "应变寿命（Neuber、Coffin–Manson–Basquin、Morrow）"}
-        ld = {"fully_reversed": "正负交替（对称循环）", "pulsating": "零到最大（脉动）", "alternate_cases": "两个工况之间交替"}
+        meth = {"stress_life": "应力寿命（S-N、Goodman、Miner）", "strain_life": "应变寿命（Neuber、Coffin–Manson–Basquin，材料记忆）"}
+        ld = {"fully_reversed": "正负交替（对称循环）", "pulsating": "零到最大（脉动）", "alternate_cases": "两个工况之间交替", "history": "按载荷块或历程变化（变幅）"}
+        var = fa.get("loading") == "history"
         rows = [["方法", meth.get(fa.get("method"), "—")], ["载荷怎么变", ld.get(fa.get("loading"), "—")],
                 ["应力来源", L.txt("result", fb + "/source", True)],
-                ["要求的循环次数", L.num("result", fb + "/cycles_required")],
+                ["载荷历程要重复（遍）" if var else "要求的循环次数", L.num("result", fb + "/cycles_required")],
                 ["表面系数（用户填写）", L.num("result", fb + "/factors/surface_factor")],
                 ["尺寸系数（用户填写）", L.num("result", fb + "/factors/size_factor")],
                 ["缺口支持效应", L.txt("result", fb + "/notch_support", True)],
@@ -1603,12 +1666,13 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         w = fa.get("worst")
         if w:
             rows += [["最危险点（mm）", L.vec("result", fb + "/worst/at")],
-                     ["最危险点寿命（次）", L.num("result", fb + "/worst/life_cycles") if w.get("life_cycles") is not None else "无限"],
+                     ["最危险点寿命（遍）" if var else "最危险点寿命（次）", L.num("result", fb + "/worst/life_cycles") if w.get("life_cycles") is not None else "无限"],
                      ["最危险点损伤", L.num("result", fb + "/worst/damage")],
                      ["等效应力幅值（MPa）", L.num("result", fb + "/worst/sigma_a_eq_mpa")]]
         rows.append(["判定", VERDICT.get(fa.get("verdict"), "—")])
         table(["项目", "值"], rows)
         p(L.txt("result", fb + "/text", True))
+        fatigue_details(fa, fb)
     shutil.rmtree(tmp, ignore_errors=True)
 
     # 五、解释与建议

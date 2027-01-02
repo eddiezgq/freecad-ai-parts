@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "79cf6e8f2ea71c5f3dbedc5410fa2275f473f87dbbe81a2eaf2bc1866a995d8e",
+  "response": {
+    "id": "34d51628-3e7d-4771-adbc-f98f6dffa832",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "500 times a day",
+            "value": 500
+          },
+          "max": {
+            "how": "force",
+            "quote": "Loaded to 10 kN",
+            "unit": "kN",
+            "value": 10
+          },
+          "min": {
+            "how": "none",
+            "quote": "released",
+            "unit": null,
+            "value": null
+          },
+          "name": "10 kN load/unload cycle",
+          "quote": "Loaded to 10 kN and released 500 times a day for 3 years."
+        }
+      ],
+      "life": {
+        "quote": "for 3 years",
+        "unit": "year",
+        "value": 3
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

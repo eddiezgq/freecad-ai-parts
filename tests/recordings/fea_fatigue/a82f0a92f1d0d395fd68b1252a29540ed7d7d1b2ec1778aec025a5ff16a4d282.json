@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "a82f0a92f1d0d395fd68b1252a29540ed7d7d1b2ec1778aec025a5ff16a4d282",
+  "response": {
+    "id": "655fb1a0-92c6-47a2-8ae6-315a9edabf90",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "30 times per minute",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "The load reverses 30 times per minute",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "The load reverses 30 times per minute",
+            "unit": null,
+            "value": null
+          },
+          "name": "Reversing load",
+          "quote": "The load reverses 30 times per minute, 16 hours a day"
+        }
+      ],
+      "life": {
+        "quote": "must survive 1 year",
+        "unit": "year",
+        "value": 1
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "16 hours a day",
+          "value": 16
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

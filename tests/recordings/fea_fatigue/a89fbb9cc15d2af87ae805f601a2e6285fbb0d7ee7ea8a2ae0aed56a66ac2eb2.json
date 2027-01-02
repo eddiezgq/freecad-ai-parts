@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "a89fbb9cc15d2af87ae805f601a2e6285fbb0d7ee7ea8a2ae0aed56a66ac2eb2",
+  "response": {
+    "id": "msg_011Cic4UA7T6a2Z7gB9C1N4k",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 1000 次",
+            "value": 1000
+          },
+          "max": {
+            "how": "full",
+            "quote": "径向力来回摆动",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "来回摆动",
+            "unit": null,
+            "value": null
+          },
+          "name": "径向力来回摆动",
+          "quote": "径向力来回摆动，每天 1000 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 7 年",
+        "unit": "year",
+        "value": 7
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

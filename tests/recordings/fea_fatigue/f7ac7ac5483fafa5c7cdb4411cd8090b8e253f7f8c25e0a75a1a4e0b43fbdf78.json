@@ -1,0 +1,81 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "f7ac7ac5483fafa5c7cdb4411cd8090b8e253f7f8c25e0a75a1a4e0b43fbdf78",
+  "response": {
+    "id": "75ecf91a-82fa-4543-9af3-32b8a726d36a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "week",
+            "quote": "每周满载试验 2 次",
+            "value": 2
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "试验",
+            "unit": null,
+            "value": null
+          },
+          "name": "每周满载试验",
+          "quote": "每周满载试验 2 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "year",
+            "quote": "每年再做 1 次",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "1.25 倍的超载试验",
+            "unit": null,
+            "value": 1.25
+          },
+          "min": {
+            "how": "none",
+            "quote": "试验",
+            "unit": null,
+            "value": null
+          },
+          "name": "每年超载试验",
+          "quote": "每年再做 1 次 1.25 倍的超载试验"
+        }
+      ],
+      "life": {
+        "quote": "用 25 年",
+        "unit": "year",
+        "value": 25
+      },
+      "questions": [
+        {
+          "about": "min",
+          "text": "满载试验和超载试验的最低载荷是多少？原话只说了加多少，没说是卸到零还是回到满载。"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

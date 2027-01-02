@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "7632d6d340d999f2fc2b534b85977e65cc5ebb7274b3a9f96df28ba688c00a0d",
+  "response": {
+    "id": "msg_011Cic4bJTSi9aCYwJBvDHCj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "torque",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 300 次",
+            "value": 300
+          },
+          "max": {
+            "how": "full",
+            "quote": "扭矩正反向交变",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "正反向交变",
+            "unit": null,
+            "value": null
+          },
+          "name": "扭矩正反向交变",
+          "quote": "扭矩正反向交变,每天 300 次"
+        }
+      ],
+      "life": {
+        "quote": "用 6 年",
+        "unit": "year",
+        "value": 6
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

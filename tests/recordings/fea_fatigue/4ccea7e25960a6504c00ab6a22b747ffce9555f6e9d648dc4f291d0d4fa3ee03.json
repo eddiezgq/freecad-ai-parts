@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "4ccea7e25960a6504c00ab6a22b747ffce9555f6e9d648dc4f291d0d4fa3ee03",
+  "response": {
+    "id": "1ada2e15-da00-4c2b-a083-aa2505c1af23",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "shift",
+            "quote": "每班换模 6 次",
+            "value": 6
+          },
+          "max": {
+            "how": "full",
+            "quote": "每次换模都要加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次换模都要加满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "换模满载",
+          "quote": "每次换模都要加满载"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "一天两班",
+          "value": 2
+        }
+      }
+    }
+  }
+}

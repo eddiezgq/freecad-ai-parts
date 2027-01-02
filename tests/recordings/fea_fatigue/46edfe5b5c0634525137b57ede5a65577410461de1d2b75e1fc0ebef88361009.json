@@ -1,0 +1,89 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "46edfe5b5c0634525137b57ede5a65577410461de1d2b75e1fc0ebef88361009",
+  "response": {
+    "id": "70fc1cc4-1980-4db7-b0a8-8b90f63be291",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天满载 60 次",
+            "value": 60
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天满载 60 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每天满载 60 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每天满载 60 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "经常有小振动",
+            "value": 1
+          },
+          "max": {
+            "how": "unstated",
+            "quote": "另外经常有小振动",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "另外经常有小振动",
+            "unit": null,
+            "value": null
+          },
+          "name": "小振动",
+          "quote": "另外经常有小振动"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "count",
+          "text": "“经常有小振动”没有说每次发生多少次，也没有说多久发生一次，这一级的次数怎么定？"
+        },
+        {
+          "about": "min",
+          "text": "小振动的最小载荷是多少？原话没有说。"
+        },
+        {
+          "about": "load",
+          "text": "“小振动”对应的工况清单里只有 work（合力 8000 N，-z），小振动的载荷大小和方向是怎样的？"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

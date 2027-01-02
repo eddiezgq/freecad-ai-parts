@@ -1,0 +1,81 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "17ace954dd701b366565599fa5bb6d5267eac1416672e427a85ac04d1b7308f5",
+  "response": {
+    "id": "msg_011Cic4P7KdeghgKn3kbFNhP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "total",
+            "quote": "偶尔",
+            "value": 0
+          },
+          "max": {
+            "how": "times",
+            "quote": "过载到 1.5 倍",
+            "unit": null,
+            "value": 1.5
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "偶尔过载到 1.5 倍",
+            "unit": null,
+            "value": null
+          },
+          "name": "过载",
+          "quote": "偶尔过载到 1.5 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "count",
+          "text": "“偶尔过载到 1.5 倍”没有说具体次数。请问过载大约多久发生一次，或者 10 年里一共发生多少次？（这一级的次数暂时填 0，只是占位。）"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "760f401d1b037a7f930eb124f5c91a6d7feb670c894975776ef60d785a0acb18",
+  "response": {
+    "id": "msg_011Cic4TatS9JnntckWpX57u",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天吊 80 次",
+            "value": 80
+          },
+          "max": {
+            "how": "full",
+            "quote": "每次都是满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每天吊 80 次,每次都是满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "吊装",
+          "quote": "每天吊 80 次,每次都是满载"
+        }
+      ],
+      "life": {
+        "quote": "设计寿命 12 年",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年用 250 天",
+          "value": 250
+        },
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "9fc5a5d9ad888f108c4622a0dc9496d6dd36359ffa4aa3c5f90e2abf5dd4c8c7",
+  "response": {
+    "id": "msg_011Cic4Y2FHYeiFSKjbMdZUu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "10 times an hour",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "100%",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "50%",
+            "unit": null,
+            "value": 50
+          },
+          "name": "Load cycle",
+          "quote": "Load cycles between 50% and 100%, 10 times an hour"
+        }
+      ],
+      "life": {
+        "quote": "for 2 years",
+        "unit": "year",
+        "value": 2
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "24 hours a day",
+          "value": 24
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

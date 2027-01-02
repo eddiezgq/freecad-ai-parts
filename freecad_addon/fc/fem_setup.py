@@ -239,7 +239,7 @@ TEMP_NAMES = {"face_temperature": "按面温度（℃）", "temperature": "整�
               "temperature_field": "带入热分析温度场（结果文件 | 分析步）"}
 # 疲劳（细则-F11 决定 6）
 FATIGUE_LOADINGS = {"": "（不算疲劳）", "fully_reversed": "正负交替（对称循环）", "pulsating": "从零到最大（脉动）",
-                    "alternate_cases": "两个工况之间交替"}
+                    "alternate_cases": "两个工况之间交替", "history": "按载荷块或历程变化（变幅）"}
 
 
 def link_kind(it: dict) -> str:
@@ -824,10 +824,13 @@ def _check(cfg: dict) -> None:
     if fat:
         if fat.get("loading") not in FATIGUE_LOADINGS or not fat.get("loading"):
             raise SetupError(f"疲劳的载荷变化 {fat.get('loading')} 不认")
-        for k, name in (("cycles_required", "要求的循环次数"), ("surface_factor", "表面系数"), ("size_factor", "尺寸系数")):
+        many = "repeats_required" if fat["loading"] == "history" else "cycles_required"
+        for k, name in ((many, "载荷历程要重复多少遍" if many == "repeats_required" else "要求的循环次数"), ("surface_factor", "表面系数"), ("size_factor", "尺寸系数")):
             v = fat.get(k)
-            if not isinstance(v, (int, float)) or v <= 0 or (k != "cycles_required" and v > 1):
-                raise SetupError(f"疲劳要填{name}（{'正数' if k == 'cycles_required' else '0～1，查表由人定，程序不给缺省值'}）")
+            if not isinstance(v, (int, float)) or v <= 0 or (k != many and v > 1):
+                raise SetupError(f"疲劳要填{name}（{'正数' if k == many else '0～1，查表由人定，程序不给缺省值'}）")
+        if fat["loading"] == "history" and not fat.get("history"):
+            raise SetupError("变幅疲劳要填载荷块，或导入历程")
         if fat["loading"] == "alternate_cases":
             if len(fat.get("cases") or []) != 2 or any(c not in cases for c in fat["cases"]):
                 raise SetupError("两个工况之间交替：要写两个已有的工况编号")

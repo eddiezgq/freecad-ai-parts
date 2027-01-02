@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "8e861ef6cff48aaf053dd99f119947b12f6fb02246fcba422b88ef8662a52abb",
+  "response": {
+    "id": "6d894f0e-bb95-42fb-85b9-26de166e65fe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "twice an hour",
+            "value": 2
+          },
+          "max": {
+            "how": "full",
+            "quote": "Full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "Full load is applied twice an hour",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load",
+          "quote": "Full load is applied twice an hour"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "hours",
+          "text": "The load is applied twice an hour — how many hours per day does the part operate?"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

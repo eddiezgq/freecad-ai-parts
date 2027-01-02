@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "be036809d77f459ff24d5e24c70912a632cfe22f70a485dff5979cad3b57865e",
+  "response": {
+    "id": "84a80081-ce47-4414-9f6a-c6efbeb02532",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "Every day the load swings between 4 kN and 8 kN 150 times",
+            "value": 150
+          },
+          "max": {
+            "how": "force",
+            "quote": "the load swings between 4 kN and 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "min": {
+            "how": "force",
+            "quote": "the load swings between 4 kN and 8 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "name": "load swing 4–8 kN",
+          "quote": "Every day the load swings between 4 kN and 8 kN 150 times"
+        }
+      ],
+      "life": {
+        "quote": "the design life is 12 years",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

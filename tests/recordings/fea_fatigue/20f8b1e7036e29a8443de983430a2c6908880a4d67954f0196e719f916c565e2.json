@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "20f8b1e7036e29a8443de983430a2c6908880a4d67954f0196e719f916c565e2",
+  "response": {
+    "id": "936728e8-1394-4237-92c4-ddbf19984d5f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "10 times an hour",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "100%",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "50%",
+            "unit": null,
+            "value": 50
+          },
+          "name": "Load cycles 50%–100%",
+          "quote": "Load cycles between 50% and 100%, 10 times an hour, around the clock (24 hours a day), for 2 years."
+        }
+      ],
+      "life": {
+        "quote": "for 2 years",
+        "unit": "year",
+        "value": 2
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "(24 hours a day)",
+          "value": 24
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

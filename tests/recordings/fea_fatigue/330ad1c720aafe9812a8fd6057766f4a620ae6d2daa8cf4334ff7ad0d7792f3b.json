@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "330ad1c720aafe9812a8fd6057766f4a620ae6d2daa8cf4334ff7ad0d7792f3b",
+  "response": {
+    "id": "7cd24734-bdcf-498c-a1d0-a73567731704",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "20 times a day",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "It starts and stops 20 times a day",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "It starts and stops 20 times a day",
+            "unit": null,
+            "value": null
+          },
+          "name": "start-stop",
+          "quote": "It starts and stops 20 times a day"
+        }
+      ],
+      "life": null,
+      "questions": [
+        {
+          "about": "life",
+          "text": "The service life is not decided yet. What service life should be used for the fatigue check (years, or a total number of start-stop cycles)?"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

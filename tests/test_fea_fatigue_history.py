@@ -305,6 +305,15 @@ def test_history_validation():
         S.validate({**st, "supports": [*st["supports"], {"type": "displacement", "body": "A", "faces": [3], "ux_mm": 0.1}]})
 
 
+def test_single_case_reuses_the_static_step():
+    """只有一个工况：用静力步的应力，不重算（30 万节点要多花一倍时间，2027-01-01 本机验收发现）"""
+    st = _study()
+    assert S._same_as_step(st, ["a"], {"s1": {"stress": 1}}) == {"stress": 1}
+    two = {**st, "load_cases": [*st["load_cases"], {"id": "b", "kind": "operating"}]}
+    comb = {**st, "steps": [{"id": "s1", "type": "static", "combination": "c"}]}
+    assert S._same_as_step(two, ["a"], {"s1": 1}) is None and S._same_as_step(comb, ["a"], {"s1": 1}) is None
+
+
 def test_fe_history_matches_hand(tmp_path):
     """悬臂圆轴端部力矩乘分级块，42CrMo 没有循环数据、按抗拉强度估算：应力对 Mc/I ≤ 3 %，
     寿命对“该点应力 + 手算”≤ 1 %；结论是“未知”，不给“通过”"""

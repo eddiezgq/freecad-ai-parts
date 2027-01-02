@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "c73ed3e7dbdc8b46e320c6232cad5cbc3e2b12eeb59b8c8eccdb458cc01c39bb",
+  "response": {
+    "id": "msg_011Cic4ZjcUMsGFWLjEYmy4H",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启动 12 次",
+            "value": 12
+          },
+          "max": {
+            "how": "times",
+            "quote": "启动瞬间是 1.8 倍",
+            "unit": null,
+            "value": 1.8
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "启动",
+          "quote": "每天启动 12 次，启动瞬间是 1.8 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 15 年",
+        "unit": "year",
+        "value": 15
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

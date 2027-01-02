@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "f03c7d7119d9946b72fc7abf03695275502d877ce7f997962ce3aa0fb9bf7329",
+  "response": {
+    "id": "1b7eebe2-70b6-43d1-8025-46fe2f827a0b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "300,000 full-load cycles",
+            "value": 300000
+          },
+          "max": {
+            "how": "full",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "name": "full-load cycle",
+          "quote": "300,000 full-load cycles"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
