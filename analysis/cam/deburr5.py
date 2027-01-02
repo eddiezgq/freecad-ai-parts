@@ -41,6 +41,11 @@ def _u(v) -> np.ndarray:
 
 def pose(p, t, n1, n2, w: float, half_deg: float, r0: float, d_tool: float, prev_axis=None):
     """一个采样点的刀尖中心与刀轴 → (C, a, 倒角带宽)。见模块说明"""
+    return poses(p, t, n1, n2, w, half_deg, r0, d_tool, prev_axis)[0]
+
+
+def poses(p, t, n1, n2, w: float, half_deg: float, r0: float, d_tool: float, prev_axis=None) -> list[tuple]:
+    """一个采样点的两种摆法（刀从倒角带的哪一头伸过来），排在前面的优先：没有前一点时刀轴更朝上的，有的话与前一点接近的"""
     p, t, n1, n2 = np.asarray(p, float), _u(t), _u(n1), _u(n2)
     if math.degrees(math.acos(float(np.clip(np.dot(n1, n2), -1, 1)))) < TANGENT_DEG:
         raise Deburr5Error("两个面几乎相切，不是锐边")
@@ -58,26 +63,35 @@ def pose(p, t, n1, n2, w: float, half_deg: float, r0: float, d_tool: float, prev
     for gd, start in ((g, P1), (-g, P2)):
         a = _u(math.cos(al) * gd + math.sin(al) * b)
         opts.append((a, gd, start))
-    if prev_axis is None:
-        a, gd, start = max(opts, key=lambda o: o[0][2])
-    else:
-        a, gd, start = max(opts, key=lambda o: float(np.dot(o[0], prev_axis)))
+    opts.sort(key=lambda o: -float(o[0][2] if prev_axis is None else np.dot(o[0], prev_axis)))
     delta = r0 / math.sin(al) + EXTRA
     if delta + band > (d_tool / 2) / math.sin(al) + 1e-9:
         raise Deburr5Error(f"倒角刀 Ø{d_tool:g} 不够大：锥面盖不住 {w:g} 宽的倒角（倒角带 {band:.2f} mm）")
-    V = start - gd * delta
-    C = V + a * (r0 / math.tan(al))
-    return C, a, band
+    return [(start - gd * delta + a * (r0 / math.tan(al)), a, band) for a, gd, start in opts]
 
 
-def chain_poses(samples: list[dict], w: float, half_deg: float, r0: float, d_tool: float, min_axis_z: float = 0.0):
-    """一条链的采样点 → [(C, a)]；刀轴朝下超过 min_axis_z（a.z < min_axis_z）时报错"""
+def chain_poses(samples: list[dict], w: float, half_deg: float, r0: float, d_tool: float, min_axis_z: float = 0.0,
+                reach=None, clear=None, skipped: list | None = None):
+    """一条链的采样点 → [(C, a)]；刀轴朝下超过 min_axis_z（a.z < min_axis_z）时报错。
+    给了 skipped（列表）就逐点挑（ADR-0392）：两种摆法里依次取第一个不朝下、reach(刀轴) 为真、clear(刀尖, 刀轴) 为真的；
+    都不行的点记进 skipped（(点, "reach" 或 "hit")），那个位置给 None，不报错"""
     out, prev = [], None
     for k, s in enumerate(samples):
-        C, a, _band = pose(s["p"], s["t"], s["n1"], s["n2"], w, half_deg, r0, d_tool, None if s.get("joint") else prev)
         # 接头（换了一条边）重新按“刀轴最朝上”挑：接头处刀轴变化大时链会断开（moves），不必迁就前一条边
-        if a[2] < min_axis_z - 1e-9:
-            raise Deburr5Error(f"第 {k + 1} 个点刀轴朝下（{a[2]:.2f}），够不着")
+        cand = poses(s["p"], s["t"], s["n1"], s["n2"], w, half_deg, r0, d_tool, None if s.get("joint") else prev)
+        if skipped is None:
+            C, a, _band = cand[0]
+            if a[2] < min_axis_z - 1e-9:
+                raise Deburr5Error(f"第 {k + 1} 个点刀轴朝下（{a[2]:.2f}），够不着")
+        else:
+            cand = [(C, a) for C, a, _b in cand if a[2] >= min_axis_z - 1e-9 and (reach is None or reach(a))]
+            good = next((x for x in cand if clear is None or clear(*x)), None)
+            if good is None:
+                skipped.append((s["p"], "hit" if cand else "reach"))
+                out.append(None)
+                prev = None
+                continue
+            C, a = good
         out.append((C, a))
         prev = a
     return out
@@ -92,10 +106,12 @@ def lowest_z(C, a, half_deg: float, r0: float, d_tool: float) -> float:
 
 
 def moves(chains: list[list[dict]], w: float, half_deg: float, r0: float, d_tool: float, f: float, f_plunge: float,
-          center, radius: float, min_axis_z: float = 0.0, floor_z: float | None = None) -> list[dict]:
+          center, radius: float, min_axis_z: float = 0.0, floor_z: float | None = None,
+          reach=None, clear=None, skipped: list | None = None) -> list[dict]:
     """链 → 中间格式走刀（simul5：每点刀尖 + 刀轴）。每条链：安全球外 → 沿首点刀轴快到 R_CLEAR → 进给到首点 → 沿链进给
     （刀尖、刀轴逐点）→ 沿末点刀轴退 R_CLEAR → 退到安全球外；链与链之间在安全球上连。
-    floor_z：零件底面（程序坐标）。刀刃最低点低于它的点不倒（刀会碰夹具 / 工作台），链在那里断开"""
+    floor_z：零件底面（程序坐标）。刀刃最低点低于它的点不倒（刀会碰夹具 / 工作台），链在那里断开。
+    reach、clear、skipped：同 chain_poses——够不着、刀身会切进零件的点不倒，链在那里断开；换了摆法（刀轴一步转得多）也断开"""
     if w <= 0:
         raise Deburr5Error("倒角宽要大于 0")
     if not chains:
@@ -108,16 +124,24 @@ def moves(chains: list[list[dict]], w: float, half_deg: float, r0: float, d_tool
 
     runs = []                                     # 接头处刀轴变化大的链断开成几段
     for ch in chains:
-        ps = chain_poses(ch, w, half_deg, r0, d_tool, min_axis_z)
-        cur = [ps[0]]
-        for s_, p_ in zip(ch[1:], ps[1:], strict=True):
-            if s_.get("joint") and math.degrees(math.acos(float(np.clip(np.dot(cur[-1][1], p_[1]), -1, 1)))) > JOINT_DEG:
+        ps = chain_poses(ch, w, half_deg, r0, d_tool, min_axis_z, reach, clear, skipped)
+        cur = []
+        for s_, p_ in zip(ch, ps, strict=True):
+            if p_ is None:
+                if cur:
+                    runs.append(cur)
+                cur = []
+                continue
+            if cur and (s_.get("joint") or skipped is not None) and math.degrees(math.acos(float(np.clip(np.dot(cur[-1][1], p_[1]), -1, 1)))) > JOINT_DEG:
                 runs.append(cur)
                 cur = []
             if cur and s_.get("joint") and np.linalg.norm(cur[-1][0] - p_[0]) < 1e-9:
                 continue                              # 接头同一个刀位：不重复
             cur.append(p_)
-        runs.append(cur)
+        if cur:
+            runs.append(cur)
+    if not runs:
+        raise Deburr5Error("所有点的刀轴都够不着，或者刀身会切进零件，没有能倒的")
     if floor_z is not None:                       # 刀刃伸到零件底面以下的点去掉，链在那里断开
         cut_runs = []
         for r in runs:
