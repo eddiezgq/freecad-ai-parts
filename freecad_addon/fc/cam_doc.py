@@ -295,10 +295,12 @@ def bore_profile(shape) -> list[list[float]]:
 
 
 def _group(doc):
+    from assist.i18n import tr as T
+
     g = doc.getObject(GROUP)
     if g is None:
         g = doc.addObject("App::DocumentObjectGroup", GROUP)
-        g.Label = "问渠CAM"
+        g.Label = T("问渠CAM")
     return g
 
 
@@ -314,6 +316,8 @@ def draw_toolpath(doc, parsed: dict, *, lathe: bool, offset=(0.0, 0.0, 0.0), lab
     """快移、切削各一个线框对象（车床的 X 是直径，画在 XZ 平面里）"""
     import FreeCAD
     import Part
+
+    from assist.i18n import tr as T
 
     g = _group(doc)
     out = []
@@ -332,7 +336,7 @@ def draw_toolpath(doc, parsed: dict, *, lathe: bool, offset=(0.0, 0.0, 0.0), lab
         if not edges:
             continue
         o = doc.addObject("Part::Feature", f"CamPath_{kind}")
-        o.Label = f"{label}（{'快移' if kind == 'rapid' else '切削'}）"
+        o.Label = f"{T(label)}（{T('快移') if kind == 'rapid' else T('切削')}）"
         o.Shape = Part.Compound(edges)
         g.addObject(o)
         vo = getattr(o, "ViewObject", None)
