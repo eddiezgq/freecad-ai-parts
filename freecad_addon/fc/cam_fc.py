@@ -1590,7 +1590,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     from analysis.cam import paths as P
 
                     mv = P.lead_arcs(mv, float(lk.get("lead_r_mm") or 0.0) or float(spec["tool"]["diameter_mm"]) / 2,
-                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
+                                     safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"),
+                                     vr=float(lk.get("lead_vr_mm") or 0.0))     # 竖直切入圆弧（ADR-0391）
                 mv = _region(mv, spec, shape, label, frame or stock_box, float(stock_top))
                 if lk and spec["type"] in LINK_KINDS:
                     mv, holes = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))

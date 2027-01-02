@@ -380,6 +380,7 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "LinkFeedHeight", "连接：进给高度——快速下到已铣料面上方再进给（不从安全高度一路慢速下刀）", False)
         _add(obj, "App::PropertyFloat", "LinkClear", "连接：料面上方的安全距离（mm，进给高度、最小抬刀用）", 1.0)
         _add(obj, "App::PropertyFloat", "LinkStayDown", "连接：不抬刀最大距离（mm，0 = 都抬刀；只在料已铣掉的地方平移）", 0.0)
+        _add(obj, "App::PropertyFloat", "LinkLeadVR", "连接：外轮廓竖直切入 / 切出圆弧半径（mm，0 = 直下刀、直抬刀，ADR-0391）", 0.0)
         _add(obj, "App::PropertyFloat", "LinkSmoothR", "连接：拐角圆滑半径（mm，0 = 不圆滑；只圆滑不过切、不留料的拐角，ADR-0389）", 0.0)
         _add(obj, "App::PropertyString", "LinkRetract", "连接：抬刀方式（full = 回安全高度，minimum = 只抬到料面上方安全距离）", "full")
         _add(obj, "App::PropertyFloat", "LinkLeadR", "连接：外轮廓切入切出圆弧半径（mm，0 = 刀具半径）", 0.0)
@@ -1853,7 +1854,7 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkSmoothR", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor", "FinishPasses", "FinishSpring", "FinishFeed", "FinishWallStepDown",
+LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkSmoothR", "LinkLeadVR", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor", "FinishPasses", "FinishSpring", "FinishFeed", "FinishWallStepDown",
               "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed", "FaceCornerR")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
@@ -1880,7 +1881,7 @@ def link_spec(op) -> dict:
     if g("LinkFeedHeight", False):
         out["feed_height"] = True
     for k, key, d in (("LinkHelixDia", "helix_d_mm", 0.0), ("LinkClear", "clear_mm", 1.0), ("LinkStayDown", "stay_down_mm", 0.0),
-                      ("LinkLeadR", "lead_r_mm", 0.0), ("LinkSmoothR", "smooth_r_mm", 0.0)):
+                      ("LinkLeadR", "lead_r_mm", 0.0), ("LinkSmoothR", "smooth_r_mm", 0.0), ("LinkLeadVR", "lead_vr_mm", 0.0)):
         v = float(g(k, d) or 0.0)
         if v < 0:
             raise CamObjError(f"{op.Label}：{k} 不能是负的")
