@@ -2295,7 +2295,7 @@ def _reimport(an, csv) -> str:
 
 
 def row_7_11_3():
-    """真零件大模型：RJ-201 关节输出轴，约 30 万节点，4340 硬态，横向 60 kN 乘 2000 点的随机历程（固定种子）→ 疲劳计算本身的用时、
+    """真零件大模型：RJ-201 关节输出轴，两处轴肩根部倒圆 R3、R1.5（原模型是尖角，加密四层应力还在涨，给不出结论），约 30 万节点，4340 硬态，横向 60 kN 乘 2000 点的随机历程（固定种子）→ 疲劳计算本身的用时、
     寿命云图、报告里的循环分布图"""
     import random
 
@@ -2305,7 +2305,14 @@ def row_7_11_3():
 
     doc = new_doc("r7113")
     o = doc.addObject("Part::Feature", "Shaft")
-    o.Shape = Part.read(str(RJ))
+    shaft = Part.read(str(RJ))
+    solid = shaft.Solids[0] if shaft.Solids else shaft
+    for rad, z, f in ((25.0, 10.0, 3.0), (21.375, 66.0, 1.5)):
+        e = [e for e in solid.Edges if e.Curve.TypeId == "Part::GeomCircle" and abs(e.Curve.Radius - rad) < 1e-3 and abs(e.Curve.Center.z - z) < 1e-3]
+        if not e:
+            raise RuntimeError(f"找不到半径 {rad}、高 {z} 的轴肩棱")
+        solid = solid.makeFillet(f, e)
+    o.Shape = solid
     doc.recompute()
     an = analysis(doc)
     fixed(doc, an, [(o, plane_at(o, 2, 0))])
@@ -2318,7 +2325,7 @@ def row_7_11_3():
     top = max(abs(a) for a in x)
     f = OUT / "history-2000.csv"
     f.write_text("time,side\n" + "\n".join(f"{i * 0.01:g},{a / top:.6f}" for i, a in enumerate(x)) + "\n", encoding="utf-8")
-    png = setup_panel(an, {"Shaft": "AISI4340-hard"}, ["static|"], mesh_size=1.45, cases=[("side", "Side load", "operating")], load_case={"Force": "side"},
+    png = setup_panel(an, {"Shaft": "AISI4340-hard"}, ["static|"], mesh_size=1.7, cases=[("side", "Side load", "operating")], load_case={"Force": "side"},
                       fatigue={**STRAIN, "from": "", "cycles_required": "1000", "csv": f})
     n0 = len(ESTIMATES)
     out = run(an, timeout=12000)                     # 收敛核查要算完：没核查过的应力不给疲劳结论（2027-01-01 第一次验收是“未知”）
