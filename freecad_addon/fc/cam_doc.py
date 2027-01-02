@@ -830,9 +830,14 @@ def hole_ops(shape, lib: dict, threads=None) -> list[dict]:
     return out
 
 
+CHAMFER_MAX_SLANT = 10.0   # 倒角面斜长（沿斜面量）超过它不算倒角、算斜面（ADR-0388）：倒角刀的锥面刃长一般就几毫米；
+                           # 更大的斜面归按斜面建装夹面铣（ADR-0387，有回转轴）或曲面精铣（三轴）
+
+
 def chamfer_faces(shape) -> list[dict]:
     """零件顶部边上的倒角面（ADR-0106 Q3b）：斜面（平面或竖直轴的锥面），顶边在零件顶面；孔口的锥面归锪孔口，不算。
-    → [{"face": "FaceN", "width": 水平宽, "angle": 倒角刀锥角（= 2 ×（90° − 斜面与水平的夹角））}]，按宽、角归组前的逐面表"""
+    → [{"face": "FaceN", "width": 水平宽, "depth": 竖直深, "angle": 倒角刀锥角（= 2 ×（90° − 斜面与水平的夹角））,
+    "slant": 沿斜面的斜长}]，按宽、角归组前的逐面表；斜长超过 CHAMFER_MAX_SLANT 的由 mill_plan 当斜面、不当倒角"""
     from freecad_addon.fc import cam_fc
 
     top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
@@ -854,7 +859,7 @@ def chamfer_faces(shape) -> list[dict]:
         slope = math.degrees(math.acos(nz))           # 斜面与水平的夹角
         dz = f.BoundBox.ZLength
         out.append({"face": f"Face{i + 1}", "width": round(dz / math.tan(math.radians(slope)), 4), "depth": round(dz, 4),
-                    "angle": round(2 * (90.0 - slope), 2)})
+                    "angle": round(2 * (90.0 - slope), 2), "slant": round(dz / math.sin(math.radians(slope)), 4)})
     return out
 
 
@@ -1472,6 +1477,9 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
     if chamfer:                                 # 顶边倒角：倒角刀沿边走（FreeCAD Deburr），同宽同角的一道工序
         groups: dict = {}
         for c in chamfer_faces(shape):
+            if c["slant"] > CHAMFER_MAX_SLANT:       # 大斜面不是倒角（ADR-0388）
+                notes.append(f"{c['face']} 是斜面（斜长 {c['slant']:g} mm），不当倒角：有回转轴时按斜面建装夹面铣，三轴用曲面精铣")
+                continue
             groups.setdefault((c["width"], c["angle"]), []).append(c["face"])
         for (w, ang), faces in sorted(groups.items()):
             t = next((t for t in lib["tools"] if t["kind"] == "chamfer_mill" and abs(float(t.get("tip_angle_deg", -1)) - ang) < 0.5), None)
