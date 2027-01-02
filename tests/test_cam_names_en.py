@@ -88,3 +88,27 @@ def test_part_checks_in_english(which):
     assert any("E-stop" in x for x in items)
     left = [x for x in items if i18n.has_cjk(i18n.t(x, "en"))]
     assert not left, "\n".join(f"{x} -> {i18n.t(x, 'en')}" for x in left)
+
+
+def test_every_name_given_to_a_tree_object_goes_through_the_translation():
+    """树上的名字按界面语言起：给 Label 写中文必须经过 T()，而且英文表里要有。
+    锐边去毛刺、五轴去毛刺、五轴逐孔钻原来直接写中文，英文界面里工序名是中文（0.23.0 验收发现）"""
+    import ast
+    import json
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    en = json.loads((root / "assist/i18n/en.json").read_text(encoding="utf-8"))
+    bad = []
+    for name in ("cam_objects.py", "cam_doc.py", "cam_fc.py"):
+        for node in ast.walk(ast.parse((root / "freecad_addon/fc" / name).read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "Label" for t in node.targets)):
+                continue
+            inside = {id(c) for call in ast.walk(node.value) if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "T"
+                      for c in ast.walk(call)}
+            for c in ast.walk(node.value):
+                cjk = isinstance(c, ast.Constant) and isinstance(c.value, str) and re.search("[\u4e00-\u9fff]", c.value)
+                if cjk and (id(c) not in inside or c.value not in en):
+                    bad.append((name, node.lineno, c.value))
+    assert not bad, bad

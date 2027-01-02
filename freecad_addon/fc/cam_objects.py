@@ -3886,7 +3886,7 @@ def drill5_holes(job) -> dict:
         op = new_op(s, "drill5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fr,
                     reason=("刀具样本没有这个材料组的参数，vc、f 待填" if not (vc and fr) else "按孔径选钻头；参数取样本范围的中间值"))
         op.HoleData = json.dumps({"d": d, "holes": holes}, ensure_ascii=False)
-        op.Label = f"五轴逐孔钻 Ø{d:g}×{len(holes)}"
+        op.Label = T("五轴逐孔钻 Ø{}×{}").format(f"{d:g}", len(holes))
         if vc and fr:
             regenerate(op)
         op.Check = "待确认"
@@ -4035,7 +4035,7 @@ def deburr5_edges(job, width: float = 0.0) -> dict:
                 reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else "锐边倒钝；参数取样本范围的中间值"))
     op.Geometry = [(job.Model, edges)]
     op.DeburrWidth = w
-    op.Label = f"五轴去毛刺 C{w:g}（{len(edges)} 条边）"
+    op.Label = T("五轴去毛刺 C{}（{} 条边）").format(f"{w:g}", len(edges))
     if vc and fz:
         regenerate(op)
     op.Check = "待确认"
@@ -4720,7 +4720,7 @@ def deburr_sharp_edges(setup, width: float = 0.0):
                 reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else "锐边倒钝；参数取样本范围的中间值"))
     op.Geometry = [(job.Model, edges)]
     op.DeburrWidth = w
-    op.Label = f"锐边去毛刺 C{w:g}（{len(edges)} 条边）"
+    op.Label = T("锐边去毛刺 C{}（{} 条边）").format(f"{w:g}", len(edges))
     if vc and fz:
         regenerate(op)
     op.Check = "待确认"
